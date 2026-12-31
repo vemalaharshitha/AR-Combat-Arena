@@ -1,6 +1,12 @@
 # Phase 2 plan: AR foundation and AR combat
 
-Status: approved by the project owner on 2026-12-31. Nothing here is implemented yet.
+Status: approved by the project owner on 2026-12-31. Implemented on 2026-12-31; see [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for results. Physical phones have not been tested yet.
+
+Changes made while building it:
+- Two variants instead of one: Professor Demo (3 waves) and Full Survival (10 waves). A boss was added to the final wave at the owner's request.
+- A simulated room replaces AR on computers and phones without it.
+- XR Simulation is blocked by Windows Application Control on the development computer. A stand-in AR device written in C# is used in tests instead.
+- Obstacles come from detected surfaces only. The LiDAR scene mesh is not used yet; depth is used to hide robots behind real objects.
 
 ## Goal
 In the ARCombat scene the player sees the live camera, scans the room, places the arena on a real surface, and can recover if tracking is lost. The player then fights waves of robots in that room: Phase 2 ends with a playable Solo Survival mode in Real-World AR.

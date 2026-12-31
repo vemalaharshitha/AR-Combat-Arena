@@ -105,7 +105,11 @@ namespace ARCombatArena.EditorTools
             ArSceneBuilder.AddCameraBackground(renderer);
             pipeline.supportsHDR = true;
             pipeline.msaaSampleCount = 4;
-            pipeline.shadowDistance = 25f;
+            pipeline.shadowDistance = 12f; // Covers a room; a shorter distance gives sharper shadows.
+            var soft = new SerializedObject(pipeline);
+            soft.FindProperty("m_SoftShadowsSupported").boolValue = true;
+            soft.FindProperty("m_SoftShadowQuality").intValue = (int)SoftShadowQuality.Low;
+            soft.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(pipeline);
 
             GraphicsSettings.defaultRenderPipeline = pipeline;

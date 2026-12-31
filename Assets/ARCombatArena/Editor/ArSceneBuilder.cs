@@ -200,32 +200,39 @@ namespace ARCombatArena.EditorTools
         }
 
         // A soft ring broken by evenly spaced gaps.
-        private static Texture2D Ring(string name, float inner, int gaps)
+        private static Texture2D Ring(string name, float inner, int gaps) => PaintBoth(name, 512, p =>
         {
-            const int size = 512;
+            float r = p.magnitude;
+            float ring = Mathf.Clamp01((r - inner) * 60f) * Mathf.Clamp01((0.985f - r) * 60f);
+            float turn = Mathf.Repeat((Mathf.Atan2(p.y, p.x) / (2f * Mathf.PI) + 1f) * gaps, 1f);
+            float dash = Mathf.Clamp01((0.43f - Mathf.Abs(turn - 0.5f)) * 60f);
+            float centre = gaps <= 4 ? Mathf.Clamp01((0.06f - r) * 60f) : 0f;
+            float haze = r < inner ? r / inner * 0.10f : 0f;
+            return Mathf.Max(ring * dash, Mathf.Max(centre, haze));
+        }, false).texture;
+
+        /// <summary>Generates a white texture from an opacity function over -1 to 1.</summary>
+        internal static (Texture2D texture, Sprite sprite) PaintBoth(string name, int size, System.Func<Vector2, float> alpha, bool sprite)
+        {
+            Directory.CreateDirectory(TextureDir);
             string path = $"{TextureDir}/{name}.png";
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
-                {
-                    var p = new Vector2(x - size * 0.5f + 0.5f, y - size * 0.5f + 0.5f) / (size * 0.5f);
-                    float r = p.magnitude;
-                    float ring = Mathf.Clamp01((r - inner) * 60f) * Mathf.Clamp01((0.985f - r) * 60f);
-                    float turn = Mathf.Repeat((Mathf.Atan2(p.y, p.x) / (2f * Mathf.PI) + 1f) * gaps, 1f);
-                    float dash = Mathf.Clamp01((0.43f - Mathf.Abs(turn - 0.5f)) * 60f);
-                    float centre = gaps <= 4 ? Mathf.Clamp01((0.06f - r) * 60f) : 0f;
-                    float haze = Mathf.Clamp01(r / inner) * 0.10f * (r < inner ? 1f : 0f);
-                    texture.SetPixel(x, y, new Color(1, 1, 1, Mathf.Max(ring * dash, Mathf.Max(centre, haze))));
-                }
+                    texture.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(alpha(new Vector2((x + 0.5f) * 2f / size - 1f, (y + 0.5f) * 2f / size - 1f)))));
             File.WriteAllBytes(path, texture.EncodeToPNG());
             Object.DestroyImmediate(texture);
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = sprite ? TextureImporterType.Sprite : TextureImporterType.Default;
+            if (sprite) importer.spriteImportMode = SpriteImportMode.Single;
             importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.anisoLevel = 4;
             importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            return (AssetDatabase.LoadAssetAtPath<Texture2D>(path), sprite ? AssetDatabase.LoadAssetAtPath<Sprite>(path) : null);
         }
+
+        internal static Sprite Paint(string name, int size, System.Func<Vector2, float> alpha) => PaintBoth(name, size, alpha, true).sprite;
     }
 }

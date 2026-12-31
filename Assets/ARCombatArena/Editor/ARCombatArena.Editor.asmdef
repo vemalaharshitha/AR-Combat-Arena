@@ -16,6 +16,7 @@
     "Unity.XR.ARCore",
     "Unity.XR.ARCore.Editor",
     "ARCombatArena.AR",
+    "ARCombatArena.Combat",
     "Unity.XR.ARFoundation",
     "Unity.XR.ARSubsystems",
     "Unity.XR.CoreUtils"

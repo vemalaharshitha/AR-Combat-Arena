@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ARCombatArena.Combat
+{
+    /// <summary>One robot in the arena: it moves, attacks and takes damage. <see cref="CombatDirector"/> ticks it.</summary>
+    [RequireComponent(typeof(RobotView))]
+    public sealed class Enemy : MonoBehaviour
+    {
+        private const float TurnDegreesPerSecond = 260f;
+        private const float MinPlayerDistance = 0.7f;
+
+        [SerializeField] private EnemyKind kind;
+        [SerializeField] private EnemyTuning tuning;
+        [SerializeField] private RobotView view;
+        [SerializeField] private Collider[] hitboxes;
+        [SerializeField] private Transform[] muzzles;
+        [Tooltip("Where bolts aim from and where indicators point, in metres above the floor.")]
+        [SerializeField] private float chestHeight = 0.9f;
+
+        private float speed;
+        private int strafeSide = 1;
+
+        public EnemyKind Kind => kind;
+        public RobotView View => view;
+        public Vitals Vitals { get; private set; }
+        public EnemyBrain Brain { get; private set; }
+        public EnemyStats Stats { get; private set; }
+        public IReadOnlyList<Transform> Muzzles => muzzles;
+        public Vector3 Chest => transform.position + Vector3.up * chestHeight;
+        public bool Alive => Vitals != null && Vitals.Alive;
+
+        /// <summary>Raised when an attack is carried out; the argument tells whether it is a shot.</summary>
+        public event Action<Enemy, bool> Attacked;
+        public event Action<Enemy> WarningStarted;
+
+        public void Begin(EnemyStats stats, double now, bool strafeRight)
+        {
+            Stats = stats;
+            speed = stats.speed;
+            strafeSide = strafeRight ? 1 : -1;
+            Vitals = new Vitals(stats.health);
+            Brain = new EnemyBrain(tuning, now);
+            Brain.ActChanged += act => { if (act == EnemyAct.WindUp) WarningStarted?.Invoke(this); };
+            gameObject.SetActive(true);
+            foreach (var box in hitboxes) box.enabled = true;
+            view.Begin(Brain);
+        }
+
+        public void Tick(double now, float deltaTime, ICombatSpace space, float arenaRadius, IReadOnlyList<Enemy> others)
+        {
+            Vector3 player = space.Viewer.transform.position;
+            Vector3 toPlayer = Vector3.ProjectOnPlane(player - transform.position, Vector3.up);
+            float distance = toPlayer.magnitude;
+            bool moved = false;
+            if (Alive)
+            {
+                if (Brain.Tick(now, distance, CanSee(player), Vitals.Health / Vitals.MaxHealth)) Attacked?.Invoke(this, Brain.Shooting);
+                if (distance > 0.05f && Brain.Act != EnemyAct.Strike)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toPlayer), TurnDegreesPerSecond * deltaTime);
+                moved = Walk(distance > 0.05f ? toPlayer / distance : transform.forward, distance, deltaTime, player, space, arenaRadius, others);
+            }
+            view.Tick(deltaTime, moved);
+        }
+
+        /// <returns>True when this hit destroyed the robot.</returns>
+        public bool Hit(float damage, Vector3 point, Vector3 normal, double now)
+        {
+            if (!Alive || !Vitals.Damage(damage, now)) return false;
+            view.Hit(point, normal);
+            if (Vitals.Alive) return false;
+            foreach (var box in hitboxes) box.enabled = false;
+            Brain.Die(now);
+            return true;
+        }
+
+        private bool CanSee(Vector3 player)
+        {
+            // Furniture and walls hide the player; other robots do not.
+            Vector3 from = Chest, way = player - from;
+            foreach (var hit in Physics.RaycastAll(from, way.normalized, Mathf.Max(0f, way.magnitude - 0.15f), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (hit.collider.GetComponentInParent<Enemy>() == null) return false;
+            return true;
+        }
+
+        private bool Walk(Vector3 toPlayer, float distance, float deltaTime, Vector3 player, ICombatSpace space, float arenaRadius, IReadOnlyList<Enemy> others)
+        {
+            Vector3 right = Vector3.Cross(Vector3.up, toPlayer);
+            Vector3 wish = toPlayer * Brain.Advance(distance) + right * (Brain.Strafe * strafeSide);
+            bool intends = wish.sqrMagnitude > 0.01f;
+            foreach (var other in others)
+            {
+                if (other == this || !other.Alive) continue;
+                Vector3 away = Vector3.ProjectOnPlane(transform.position - other.transform.position, Vector3.up);
+                float gap = away.magnitude;
+                if (gap < SafeSpawn.MinBetweenEnemies) wish += (gap > 0.01f ? away / gap : right) * (1.2f * (1f - gap / SafeSpawn.MinBetweenEnemies));
+            }
+            if (Brain.Act == EnemyAct.Appear || wish.sqrMagnitude < 0.01f) return false;
+            Vector3 step = Vector3.ClampMagnitude(wish, 1f) * (speed * deltaTime);
+            if (TryStep(step, player, space, arenaRadius)) return true;
+            // Blocked: slide around the obstacle, and strafe the other way next time.
+            if (!intends) return false;
+            strafeSide = -strafeSide;
+            Vector3 side = right * (strafeSide * speed * deltaTime);
+            return TryStep(side + step * 0.3f, player, space, arenaRadius) || TryStep(-side + step * 0.3f, player, space, arenaRadius);
+        }
+
+        private bool TryStep(Vector3 step, Vector3 player, ICombatSpace space, float arenaRadius)
+        {
+            Vector3 here = transform.position, next = here + step;
+            Vector3 centre = space.Arena.position;
+            // Leaving the arena or crowding the player is refused, but moving back out of trouble is always allowed.
+            float reach = SafeSpawn.FlatDistance(next, centre);
+            if (reach > arenaRadius && reach > SafeSpawn.FlatDistance(here, centre)) return false;
+            float gap = SafeSpawn.FlatDistance(next, player);
+            if (gap < MinPlayerDistance && gap < SafeSpawn.FlatDistance(here, player)) return false;
+            next.y = centre.y;
+            if (!space.IsClear(next) && space.IsClear(here)) return false;
+            transform.position = next;
+            return true;
+        }
+    }
+}

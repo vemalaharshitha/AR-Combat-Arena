@@ -13,6 +13,7 @@
     "Unity.XR.Management",
     "Unity.XR.Management.Editor",
     "ARCombatArena.AR",
+    "ARCombatArena.Combat",
     "Unity.XR.ARFoundation",
     "Unity.XR.ARSubsystems"
   ],

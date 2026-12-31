@@ -1,0 +1,133 @@
+using System;
+using UnityEngine;
+
+namespace ARCombatArena.Combat
+{
+    public enum EnemyAct { Appear, Approach, WindUp, Strike, Recover, Dead }
+
+    /// <summary>How a robot fights. Times are in seconds, distances in metres.</summary>
+    [Serializable]
+    public struct EnemyTuning
+    {
+        public float preferredRange;
+        public float meleeRange;
+        [Tooltip("0 for robots without cannons.")]
+        public float shotRange;
+        public float appearSeconds;
+        public float windUpSeconds;
+        public float strikeSeconds;
+        public float recoverSeconds;
+        [Tooltip("Sideways movement while recovering, as a share of normal speed.")]
+        public float strafe;
+        [Tooltip("Below this share of health the robot attacks faster. 0 turns it off.")]
+        public float enrageBelow;
+
+        public static EnemyTuning For(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Shooter:
+                    return new EnemyTuning { preferredRange = 2f, shotRange = 4.5f, appearSeconds = 0.8f, windUpSeconds = 0.8f, strikeSeconds = 0.35f, recoverSeconds = 1.6f, strafe = 1f };
+                case EnemyKind.Boss:
+                    return new EnemyTuning { preferredRange = 1.4f, meleeRange = 1.6f, shotRange = 5f, appearSeconds = 1.6f, windUpSeconds = 1f, strikeSeconds = 0.5f, recoverSeconds = 1.4f, enrageBelow = 0.5f };
+                default:
+                    return new EnemyTuning { preferredRange = 0.9f, meleeRange = 1.1f, appearSeconds = 0.8f, windUpSeconds = 0.6f, strikeSeconds = 0.45f, recoverSeconds = 0.9f };
+            }
+        }
+    }
+
+    /// <summary>Decides what a robot does. Its owner moves it, animates it and deals the damage.</summary>
+    public sealed class EnemyBrain
+    {
+        private const float EnragedPace = 0.6f;
+
+        private readonly EnemyTuning tuning;
+        private double actStartedAt;
+
+        public EnemyAct Act { get; private set; } = EnemyAct.Appear;
+
+        /// <summary>Whether the current or last attack is a cannon shot rather than a claw.</summary>
+        public bool Shooting { get; private set; }
+        public bool Enraged { get; private set; }
+
+        /// <summary>How long the current act lasts, so its animation can match. 0 when it has no fixed length.</summary>
+        public float ActSeconds
+        {
+            get
+            {
+                switch (Act)
+                {
+                    case EnemyAct.Appear: return tuning.appearSeconds;
+                    case EnemyAct.WindUp: return tuning.windUpSeconds * (Enraged ? EnragedPace : 1f);
+                    case EnemyAct.Strike: return tuning.strikeSeconds;
+                    default: return 0f;
+                }
+            }
+        }
+
+        public event Action<EnemyAct> ActChanged;
+
+        public EnemyBrain(EnemyTuning tuning, double now)
+        {
+            this.tuning = tuning;
+            actStartedAt = now;
+        }
+
+        /// <returns>True on the single tick in which an attack is carried out.</returns>
+        public bool Tick(double now, float distance, bool canSeePlayer, float healthShare)
+        {
+            if (Act == EnemyAct.Dead) return false;
+            Enraged = tuning.enrageBelow > 0f && healthShare <= tuning.enrageBelow;
+            float pace = Enraged ? EnragedPace : 1f;
+            double elapsed = now - actStartedAt;
+            switch (Act)
+            {
+                case EnemyAct.Appear:
+                    if (elapsed >= tuning.appearSeconds) Enter(EnemyAct.Approach, now);
+                    break;
+                case EnemyAct.Approach:
+                    if (!canSeePlayer) break;
+                    bool melee = distance <= tuning.meleeRange;
+                    if (!melee && distance > tuning.shotRange) break;
+                    Shooting = !melee;
+                    Enter(EnemyAct.WindUp, now);
+                    break;
+                case EnemyAct.WindUp:
+                    // The warning gives the player time to step away or take cover.
+                    if (elapsed < tuning.windUpSeconds * pace) break;
+                    Enter(EnemyAct.Strike, now);
+                    // A shot always leaves the cannon and can miss; a claw only lands in reach.
+                    return Shooting || (distance <= tuning.meleeRange && canSeePlayer);
+                case EnemyAct.Strike:
+                    if (elapsed >= tuning.strikeSeconds) Enter(EnemyAct.Recover, now);
+                    break;
+                case EnemyAct.Recover:
+                    if (elapsed >= tuning.recoverSeconds * pace) Enter(EnemyAct.Approach, now);
+                    break;
+            }
+            return false;
+        }
+
+        /// <summary>Forward speed from -1 to 1. Robots back away when the player walks into them.</summary>
+        public float Advance(float distance)
+        {
+            if (Act != EnemyAct.Approach && Act != EnemyAct.Recover) return 0f;
+            float gap = distance - tuning.preferredRange;
+            if (gap < -0.1f) return -1f;
+            return gap > 0.1f && Act == EnemyAct.Approach ? 1f : 0f;
+        }
+
+        /// <summary>Sideways speed, as a share of normal speed.</summary>
+        public float Strafe => Act == EnemyAct.Recover ? tuning.strafe : 0f;
+
+        public void Die(double now) => Enter(EnemyAct.Dead, now);
+
+        private void Enter(EnemyAct next, double now)
+        {
+            if (Act == EnemyAct.Dead) return;
+            Act = next;
+            actStartedAt = now;
+            ActChanged?.Invoke(next);
+        }
+    }
+}

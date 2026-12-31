@@ -11,6 +11,9 @@ namespace ARCombatArena.UI
         [SerializeField] private TMP_Text heading;
         [SerializeField] private TMP_Text modeValue;
         [SerializeField] private TMP_Text experienceValue;
+        [SerializeField] private TMP_Text scoreValue;
+        [SerializeField] private TMP_Text waveValue;
+        [SerializeField] private TMP_Text killsValue;
         [SerializeField] private TMP_Text timeValue;
         [SerializeField] private Button replayButton;
         [SerializeField] private Button menuButton;
@@ -30,7 +33,15 @@ namespace ARCombatArena.UI
             heading.text = Heading(session.Outcome);
             modeValue.text = session.Mode.DisplayName;
             experienceValue.text = session.Experience == CombatExperience.RealWorldAR ? "Real-World AR" : "Foundry";
-            timeValue.text = FormatTime(session.DurationSeconds);
+            var report = session.Report;
+            if (report != null)
+            {
+                modeValue.text += ": " + report.Variant;
+                scoreValue.text = report.Score.ToString("N0") + (report.IsBest ? "  NEW BEST" : "");
+                waveValue.text = $"{report.Wave} of {report.WaveCount}";
+                killsValue.text = report.Kills.ToString();
+            }
+            timeValue.text = FormatTime(report?.Seconds ?? session.DurationSeconds);
             replayButton.onClick.AddListener(() => root.Game.StartSession(session.Mode.Id, session.Experience));
         }
 
@@ -42,8 +53,8 @@ namespace ARCombatArena.UI
 
         private static string Heading(SessionOutcome outcome) => outcome switch
         {
-            SessionOutcome.Completed => "MISSION COMPLETE",
-            SessionOutcome.Defeated => "MISSION FAILED",
+            SessionOutcome.Completed => "VICTORY",
+            SessionOutcome.Defeated => "GAME OVER",
             _ => "SESSION ENDED"
         };
     }

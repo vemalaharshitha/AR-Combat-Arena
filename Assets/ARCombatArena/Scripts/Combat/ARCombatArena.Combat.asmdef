@@ -1,0 +1,6 @@
+{
+  "name": "ARCombatArena.Combat",
+  "rootNamespace": "ARCombatArena.Combat",
+  "references": ["ARCombatArena.Core", "ARCombatArena.UI", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem"],
+  "autoReferenced": true
+}

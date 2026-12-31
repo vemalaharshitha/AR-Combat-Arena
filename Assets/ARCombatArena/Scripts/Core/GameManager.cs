@@ -65,6 +65,7 @@ namespace ARCombatArena.Core
             if (Session != null && Session.End(outcome, Time.realtimeSinceStartupAsDouble))
             {
                 save.Data.profile.RecordSession(Session.DurationSeconds);
+                if (Session.Report != null) Session.Report.IsBest = save.Data.profile.RecordScore(Session.Report.Score);
                 save.Save();
             }
             return true;

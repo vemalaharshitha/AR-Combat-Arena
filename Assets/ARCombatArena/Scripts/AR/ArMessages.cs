@@ -10,7 +10,7 @@ namespace ARCombatArena.AR
             switch (phase)
             {
                 case ArPhase.Checking: return ("STARTING CAMERA", "Hold your phone up and look around the room.");
-                case ArPhase.Unsupported: return ("AR IS NOT AVAILABLE", "This device cannot place enemies in your room.");
+                case ArPhase.Unsupported: return ("AR IS NOT AVAILABLE", "You can still play in a simulated room on this device.");
                 case ArPhase.PermissionDenied: return ("CAMERA ACCESS IS OFF", "Turn on Camera for AR Combat Arena in Settings, then come back.");
                 case ArPhase.Scanning: return surfaces == 0
                     ? ("SCAN THE FLOOR", Hint(reason) ?? "Point at the floor and move your phone slowly from side to side.")

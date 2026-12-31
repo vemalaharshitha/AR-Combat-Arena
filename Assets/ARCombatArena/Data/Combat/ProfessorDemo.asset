@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35644ed6c713b6e4281827eecb6c1f33, type: 3}
+  m_Name: ProfessorDemo
+  m_EditorClassIdentifier: ARCombatArena.Combat::ARCombatArena.Combat.SurvivalConfig
+  displayName: Professor Demo
+  description: Three short waves, with the Warden in the last.
+  waveCount: 3
+  firstWaveEnemies: 2
+  extraEnemiesPerWave: 1
+  maxEnemiesPerWave: 20
+  shootersFromWave: 2
+  shooterShare: 0.5
+  bossInFinalWave: 1
+  breakSeconds: 4
+  spawnInterval: 1.5
+  spawnIntervalPerWave: 0.94
+  firstWaveMaxActive: 2
+  maxActive: 3
+  chaser:
+    health: 60
+    damage: 8
+    speed: 0.9
+    score: 100
+  shooter:
+    health: 45
+    damage: 6
+    speed: 0.7
+    score: 150
+  boss:
+    health: 300
+    damage: 12
+    speed: 0.55
+    score: 2000
+  healthGrowthPerWave: 0.12
+  damageGrowthPerWave: 0.05
+  waveClearScore: 250
+  player:
+    health: 100
+    shield: 50
+    shieldPerSecond: 12
+    shieldDelay: 4
+    healPerWave: 25
+  weapon:
+    damage: 14
+    magazine: 24
+    reserve: 96
+    fireInterval: 0.14
+    reloadSeconds: 1.5
+    roundsPerKill: 10
+    roundsPerWave: 36
+  arenaRadius: 2.6

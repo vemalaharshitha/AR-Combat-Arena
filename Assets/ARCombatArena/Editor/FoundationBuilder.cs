@@ -41,6 +41,7 @@ namespace ARCombatArena.EditorTools
             foreach (var dir in new[] { ScenesDir, ModesDir, Root + "/Resources" }) Directory.CreateDirectory(dir);
             AssetDatabase.Refresh();
             UiSprites.Generate();
+            CombatBuilder.BuildAssets();
 
             BuildCatalog();
             BuildGameRoot();
@@ -219,7 +220,7 @@ namespace ARCombatArena.EditorTools
             var rig = ArSceneBuilder.BuildRig();
             UiFactory.EventSystem();
             var safe = UiFactory.Safe(UiFactory.Canvas("Canvas", 0));
-            ArSceneBuilder.BuildHud(safe, rig);
+            CombatBuilder.BuildScene(rig, safe);
             BuildSessionControls(safe);
             SaveScene(SceneId.ARCombat);
         }
@@ -238,7 +239,7 @@ namespace ARCombatArena.EditorTools
         /// <summary>Mode name, pause button and pause menu, shared by both gameplay scenes.</summary>
         private static void BuildSessionControls(RectTransform safe)
         {
-            var mode = UiFactory.Text("Mode", safe, 0, 0.9f, 0.6f, 1, "", 30, UiPalette.Cyan, TextAlignmentOptions.TopLeft, true, 4);
+            var mode = UiFactory.Text("Mode", safe, 0, 0.9f, 0.34f, 1, "", 30, UiPalette.Cyan, TextAlignmentOptions.TopLeft, true, 4);
             var pause = UiFactory.Button("Pause", safe, 0.85f, 0.88f, 1, 1, "PAUSE", false);
 
             var overlay = UiFactory.Rect("PauseOverlay", safe.root, 0, 0, 1, 1);
@@ -259,17 +260,20 @@ namespace ARCombatArena.EditorTools
         {
             NewScreen(out var safe);
             var heading = UiFactory.Text("Heading", safe, 0.1f, 0.74f, 0.9f, 0.94f, "NO SESSION", 80, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
-            var panel = UiFactory.Rect("Summary", safe, 0.24f, 0.32f, 0.76f, 0.7f);
+            var panel = UiFactory.Rect("Summary", safe, 0.24f, 0.27f, 0.76f, 0.73f);
             UiFactory.Image(panel, UiSprites.Panel, UiPalette.Panel);
             UiFactory.Image(UiFactory.Rect("Outline", panel, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
-            var mode = Row(panel, "Mode", 0.64f, 0.9f);
-            var experience = Row(panel, "Battlefield", 0.37f, 0.63f);
-            var time = Row(panel, "Time", 0.1f, 0.36f);
+            var mode = Row(panel, "Mode", 0.80f, 0.95f);
+            var experience = Row(panel, "Battlefield", 0.65f, 0.80f);
+            var score = Row(panel, "Score", 0.50f, 0.65f);
+            var wave = Row(panel, "Wave reached", 0.35f, 0.50f);
+            var kills = Row(panel, "Robots destroyed", 0.20f, 0.35f);
+            var time = Row(panel, "Time", 0.05f, 0.20f);
             UiFactory.Entrance(panel, new Vector2(0, -30), 0.05f);
             var menu = UiFactory.Button("Menu", safe, 0.24f, 0.1f, 0.49f, 0.23f, "MAIN MENU", false);
             var replay = UiFactory.Button("Replay", safe, 0.51f, 0.1f, 0.76f, 0.23f, "PLAY AGAIN", true);
             var controller = new GameObject("ResultsController").AddComponent<ResultsController>();
-            UiFactory.Wire(controller, ("heading", heading), ("modeValue", mode), ("experienceValue", experience),
+            UiFactory.Wire(controller, ("heading", heading), ("modeValue", mode), ("experienceValue", experience), ("scoreValue", score), ("waveValue", wave), ("killsValue", kills),
                 ("timeValue", time), ("menuButton", menu), ("replayButton", replay));
             SaveScene(SceneId.Results);
         }

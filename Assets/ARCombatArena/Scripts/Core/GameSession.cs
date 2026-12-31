@@ -2,6 +2,18 @@ using System;
 
 namespace ARCombatArena.Core
 {
+    public sealed class SessionReport
+    {
+        public string Variant;
+        public int Score;
+        public int Kills;
+        public int Wave;
+        public int WaveCount;
+        /// <summary>Length of the fight itself, without scanning and placing.</summary>
+        public double Seconds;
+        public bool IsBest;
+    }
+
     /// <summary>One play-through, from deployment to the results screen.</summary>
     public sealed class GameSession
     {
@@ -13,6 +25,9 @@ namespace ARCombatArena.Core
         public CombatExperience Experience { get; }
         public SessionOutcome Outcome { get; private set; } = SessionOutcome.InProgress;
         public double DurationSeconds { get; private set; }
+
+        /// <summary>How the fight went. Null when the session ended without one.</summary>
+        public SessionReport Report { get; set; }
 
         public GameSession(GameModeDefinition mode, CombatExperience experience, double now)
         {

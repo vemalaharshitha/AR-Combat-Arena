@@ -22,6 +22,7 @@ namespace ARCombatArena.Core
 
         public string displayName = DefaultName;
         public int totalXp;
+        public int bestScore;
         public int sessionsPlayed;
         public double secondsPlayed;
 
@@ -31,6 +32,16 @@ namespace ARCombatArena.Core
             string clean = (value ?? "").Replace("<", "").Replace(">", "").Trim();
             if (clean.Length > MaxNameLength) clean = clean.Substring(0, MaxNameLength).TrimEnd();
             displayName = clean.Length == 0 ? DefaultName : clean;
+        }
+
+        /// <returns>True when this beats the previous best score.</returns>
+        public bool RecordScore(int score)
+        {
+            if (score <= 0) return false;
+            totalXp += score / 10;
+            if (score <= bestScore) return false;
+            bestScore = score;
+            return true;
         }
 
         public void RecordSession(double seconds)

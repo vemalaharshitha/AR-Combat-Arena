@@ -43,6 +43,7 @@ namespace ARCombatArena.Tests
             Reason = NotTrackingReason.None;
             SurfacesVisible = AnchorsFail = false;
             Resets = 0;
+            ForgetSupport();
             XRSessionSubsystemDescriptor.Register(new XRSessionSubsystemDescriptor.Cinfo
                 { id = "Fake-Session", providerType = typeof(SessionProvider), subsystemTypeOverride = typeof(FakeSession) });
             XRPlaneSubsystemDescriptor.Register(new XRPlaneSubsystemDescriptor.Cinfo
@@ -79,13 +80,16 @@ namespace ARCombatArena.Tests
             InputSystem.QueueDeltaStateEvent(phone.deviceRotation, Quaternion.LookRotation(lookAt - position));
         }
 
+        // AR Foundation remembers for the whole run whether AR is supported. A real phone never changes its answer.
+        private static void ForgetSupport() =>
+            typeof(UnityEngine.XR.ARFoundation.ARSession).GetProperty("state").SetValue(null, UnityEngine.XR.ARFoundation.ARSessionState.None);
+
         public void Dispose()
         {
             InputSystem.RemoveDevice(phone);
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
-            // AR Foundation remembers for the whole run whether AR is supported. A real phone never changes its answer.
-            typeof(UnityEngine.XR.ARFoundation.ARSession).GetProperty("state").SetValue(null, UnityEngine.XR.ARFoundation.ARSessionState.None);
+            ForgetSupport();
             settings.Manager.DeinitializeLoader();
             XRGeneralSettings.Instance = previous;
         }

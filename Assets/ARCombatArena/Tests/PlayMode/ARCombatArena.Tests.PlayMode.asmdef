@@ -9,6 +9,7 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "ARCombatArena.AR",
+    "ARCombatArena.Combat",
     "Unity.XR.ARFoundation",
     "Unity.XR.ARSubsystems",
     "Unity.XR.Management",
