@@ -72,6 +72,18 @@ Record for every run: device, OS version, commit hash, date, room, lighting.
 
 ## Result
 
-| Device | OS | Commit | Passed | Failed items |
+| Device | OS | Build | Passed | Failed items |
 |---|---|---|---|---|
-| | | | | |
+| Android phone, model not given yet | not given yet | APK `bb2554bd` | Round 1, 7 of 7 | None reported |
+
+### Round 1, Android, 2026-12-31
+Reported by the user after playing on the phone. No measurements, screenshots or logs were collected.
+1. The floor is found and a grid appears.
+2. The marker is cyan on the floor and orange on a wall.
+3. The arena stays in place while walking around it (goal: within about 10 cm).
+4. Robots stand on the floor and keep their distance.
+5. Shots go where the crosshair points.
+6. After covering the camera, tracking recovers and the fight continues.
+7. Professor Demo was played to the end and showed a score.
+
+The boxes above stay open where an item asks for a measurement or was not part of this round. Nothing has been tested on the iPhone.

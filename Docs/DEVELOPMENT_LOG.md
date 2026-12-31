@@ -141,3 +141,8 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - Checked in the built app: arm64, ARKit linked, camera text present, bundle ID `com.arcombatarena.game`, 90 MB. The unsigned `.ipa` is 28 MB and GitHub keeps it for 3 days.
 - The export was uploaded in parts made by `Tools/split_ios.py`; the cloud Mac confirmed their checksum.
 - **Not done:** signing, installing and playing on the iPhone.
+
+## 2026-12-31: first run on a real phone (Android)
+- The user installed the APK on an Android phone and reported that the live camera, floor detection, placement, robots, shooting, tracking recovery and a whole Professor Demo match work. Details: [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).
+- This is the user's report. Phone model, Android version, drift and frame rate are not recorded yet.
+- **Not done:** any test on the iPhone.
