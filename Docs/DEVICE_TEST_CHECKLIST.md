@@ -1,0 +1,77 @@
+# Physical-device test checklist
+
+Automated tests use a stand-in AR device written in C#. They prove that the game reacts correctly to what a phone reports.
+They cannot prove that a real camera, real tracking, touch, sound, vibration or frame rate is good enough. Only this list can.
+
+Primary device: iPhone 14 Pro Max. Secondary: an Android phone that supports ARCore.
+Record for every run: device, OS version, commit hash, date, room, lighting.
+
+## Before starting
+
+- [ ] Clear floor of at least 3 x 3 m. The player walks while looking at a screen, so move cables and low furniture.
+- [ ] Good light. Avoid a plain, shiny floor and large mirrors.
+- [ ] Sound on. On iPhone, check the silent switch.
+
+## 1. Camera and permission
+
+- [ ] First launch asks for the camera with the text about enemies in your room.
+- [ ] **Allow**: the live picture appears within a few seconds. It is not black, stretched or upside down.
+- [ ] **Don't Allow** (delete and reinstall first): the game says CAMERA ACCESS IS OFF, and OPEN SETTINGS opens the right page.
+- [ ] After allowing it in Settings and returning, AR starts.
+- [ ] Both landscape directions work. The picture does not turn when the phone is flipped.
+- [ ] Android without Google Play Services for AR: the install prompt appears, or the simulated room is offered.
+
+## 2. Surfaces and placement
+
+- [ ] The floor is found within about 10 seconds of slow movement, and a grid is drawn on it.
+- [ ] Walls and a table are found.
+- [ ] The reticle is cyan on the floor and orange on a wall, a slope or a spot that is too close or too far.
+- [ ] A table is refused (iPhone). Many Android phones cannot tell a table from the floor; note what happens.
+- [ ] PLACE ARENA puts the ring exactly at the reticle.
+- [ ] Walk around it for one minute. Drift: ______ cm (goal: under 10 cm).
+- [ ] MOVE ARENA works, and the old arena disappears.
+
+## 3. Tracking loss
+
+- [ ] Cover the camera for 3 seconds during a fight: TRACKING LOST appears and robots stop.
+- [ ] Uncover it: the fight continues and the arena is in the same place. Shift: ______ cm.
+- [ ] Keep it covered for 10 seconds or more: SCAN AGAIN appears and works.
+- [ ] Take a phone call, or switch apps and return: the game is paused, not crashed.
+
+## 4. Robots
+
+- [ ] They stand on the floor, neither floating nor sunk, and have a believable size.
+- [ ] None appears closer than about 1.5 m, or inside a wall, table or sofa.
+- [ ] They walk around furniture that was scanned.
+- [ ] iPhone: robots are hidden behind real furniture (depth sensor).
+- [ ] Appear, move, warning, attack, hit and destruction animations all look right.
+- [ ] The glow and warning sound give enough time to react.
+
+## 5. Shooting and controls
+
+- [ ] Holding FIRE shoots continuously, and moving the finger slightly does not stop it.
+- [ ] Shots go where the crosshair points, near and far.
+- [ ] RELOAD is easy to reach. No control sits under the Dynamic Island or the home bar.
+- [ ] Bolts can be dodged by stepping aside.
+- [ ] Vibration for shots, hits and damage is noticeable but not annoying.
+- [ ] Robot sounds come from the right direction with headphones.
+
+## 6. Whole matches
+
+- [ ] Professor Demo: played from placement to VICTORY. Time: ______
+- [ ] Professor Demo: lost on purpose. GAME OVER shows the right score and wave.
+- [ ] Full Survival: played to wave 10 and the boss. Time: ______
+- [ ] Never more than five robots at once.
+- [ ] Hearing, comfort and fatigue: is ten waves too long?
+
+## 7. Performance
+
+- [ ] Frame rate during wave 10 (Xcode or Android Studio profiler): ______ fps (goal: 60 on iPhone, 30 or more on Android).
+- [ ] Phone temperature after 15 minutes: normal / warm / hot. Any dimming or slowdown?
+- [ ] Battery used in 15 minutes: ______ %
+
+## Result
+
+| Device | OS | Commit | Passed | Failed items |
+|---|---|---|---|---|
+| | | | | |

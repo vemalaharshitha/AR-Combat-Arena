@@ -47,8 +47,8 @@ namespace ARCombatArena.EditorTools
             BuildBoot();
             BuildMainMenu();
             BuildModeSelect();
-            BuildGameplayShell(SceneId.ARCombat, "REAL-WORLD AR", "AR camera and surface detection arrive in Phase 2.");
-            BuildGameplayShell(SceneId.Foundry, "FOUNDRY", "The Foundry combat level arrives in Phase 6.");
+            BuildArCombat();
+            BuildFoundry();
             BuildResults();
 
             EditorBuildSettings.scenes = System.Enum.GetValues(typeof(SceneId)).Cast<SceneId>()
@@ -213,14 +213,32 @@ namespace ARCombatArena.EditorTools
             SaveScene(SceneId.ModeSelect);
         }
 
-        private static void BuildGameplayShell(SceneId id, string title, string note)
+        private static void BuildArCombat()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var rig = ArSceneBuilder.BuildRig();
+            UiFactory.EventSystem();
+            var safe = UiFactory.Safe(UiFactory.Canvas("Canvas", 0));
+            ArSceneBuilder.BuildHud(safe, rig);
+            BuildSessionControls(safe);
+            SaveScene(SceneId.ARCombat);
+        }
+
+        private static void BuildFoundry()
         {
             NewScreen(out var safe);
-            var mode = UiFactory.Text("Mode", safe, 0, 0.9f, 0.6f, 1, "", 30, UiPalette.Cyan, TextAlignmentOptions.TopLeft, true, 4);
             var block = UiFactory.Rect("Notice", safe, 0.15f, 0.36f, 0.85f, 0.72f);
-            UiFactory.Text("Title", block, 0, 0.45f, 1, 1, title, 84, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
-            UiFactory.Text("Note", block, 0, 0.1f, 1, 0.4f, note, 28, UiPalette.Muted, TextAlignmentOptions.Center);
+            UiFactory.Text("Title", block, 0, 0.45f, 1, 1, "FOUNDRY", 84, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
+            UiFactory.Text("Note", block, 0, 0.1f, 1, 0.4f, "The Foundry combat level arrives in Phase 6.", 28, UiPalette.Muted, TextAlignmentOptions.Center);
             UiFactory.Entrance(block, new Vector2(0, -24), 0);
+            BuildSessionControls(safe);
+            SaveScene(SceneId.Foundry);
+        }
+
+        /// <summary>Mode name, pause button and pause menu, shared by both gameplay scenes.</summary>
+        private static void BuildSessionControls(RectTransform safe)
+        {
+            var mode = UiFactory.Text("Mode", safe, 0, 0.9f, 0.6f, 1, "", 30, UiPalette.Cyan, TextAlignmentOptions.TopLeft, true, 4);
             var pause = UiFactory.Button("Pause", safe, 0.85f, 0.88f, 1, 1, "PAUSE", false);
 
             var overlay = UiFactory.Rect("PauseOverlay", safe.root, 0, 0, 1, 1);
@@ -235,7 +253,6 @@ namespace ARCombatArena.EditorTools
             var end = UiFactory.Button("EndSession", overlay, 0.36f, 0.25f, 0.64f, 0.38f, "END SESSION", false);
             var controller = new GameObject("GameplayShellController").AddComponent<GameplayShellController>();
             UiFactory.Wire(controller, ("modeLabel", mode), ("pauseButton", pause), ("pausePanel", group), ("resumeButton", resume), ("endButton", end));
-            SaveScene(id);
         }
 
         private static void BuildResults()

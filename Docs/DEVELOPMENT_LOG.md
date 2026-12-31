@@ -69,5 +69,27 @@ None. The app has not been compiled in Xcode, installed on an iPhone or tested w
 | Windows build | Succeeded, 0 errors, 2 warnings, 98 MB. Launched without a display for 12 seconds; no errors in its log |
 | iOS export | Not repeated since these additions |
 
-### Next
-Phase 2, AR foundation: AR camera, plane detection, raycasting, placement reticle, anchoring and tracking management. Waiting for approval.
+## Phase 2, milestones 1 and 2: live AR and arena placement (2026-12-31)
+
+### Implemented
+- AR session for ARKit and ARCore with the camera picture as the background, camera permission (own iOS plug-in, because Unity's check is compiled out and always says "denied"), horizontal and vertical surfaces, and scanning status.
+- Placement: reticle on the surface at the screen centre. It accepts level floor 1 to 4 m away and refuses walls, tables and slopes, with the reason shown.
+- The arena is held by an AR anchor, and can be moved or placed again. If anchoring fails, the player can retry.
+- Tracking loss: short interruptions are ignored, longer ones are explained by cause, and after a while a new scan is offered.
+- The screen stays on during AR.
+
+### Automated results (simulated, not a physical phone)
+| Check | Result |
+| --- | --- |
+| EditMode tests | 41 of 41 passed |
+| PlayMode tests | 14 of 14 passed |
+
+The PlayMode tests use a stand-in AR device written in C# (`FakeArDevice`). It feeds a floor, a table, a wall, anchors and tracking loss through the real AR Foundation components. It has no camera picture.
+
+### Defects found and fixed
+| Problem | Fix |
+| --- | --- |
+| Windows Application Control blocks the native library of Unity's XR Simulation | Left blocked. Tests use the C# stand-in instead, which can also lose tracking on demand |
+
+### Physical-device results
+None yet. See [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).

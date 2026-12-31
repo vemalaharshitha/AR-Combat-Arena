@@ -102,6 +102,7 @@ namespace ARCombatArena.EditorTools
                 pipeline = UniversalRenderPipelineAsset.Create(renderer);
                 AssetDatabase.CreateAsset(pipeline, pipelinePath);
             }
+            ArSceneBuilder.AddCameraBackground(renderer);
             pipeline.supportsHDR = true;
             pipeline.msaaSampleCount = 4;
             pipeline.shadowDistance = 25f;

@@ -1,8 +1,26 @@
 {
   "name": "ARCombatArena.Editor",
   "rootNamespace": "ARCombatArena.EditorTools",
-  "references": ["ARCombatArena.Core", "ARCombatArena.UI", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem",
-    "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime",
-    "Unity.XR.Management", "Unity.XR.Management.Editor", "Unity.XR.ARKit", "Unity.XR.ARKit.Editor", "Unity.XR.ARCore", "Unity.XR.ARCore.Editor"],
-  "includePlatforms": ["Editor"]
+  "references": [
+    "ARCombatArena.Core",
+    "ARCombatArena.UI",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.XR.Management",
+    "Unity.XR.Management.Editor",
+    "Unity.XR.ARKit",
+    "Unity.XR.ARKit.Editor",
+    "Unity.XR.ARCore",
+    "Unity.XR.ARCore.Editor",
+    "ARCombatArena.AR",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.ARSubsystems",
+    "Unity.XR.CoreUtils"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
 }
