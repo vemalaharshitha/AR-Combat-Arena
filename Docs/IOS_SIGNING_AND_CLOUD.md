@@ -3,6 +3,8 @@
 Checked on 2026-12-31. Both routes start from the same exported Xcode project, `Builds/iOS`.
 Route B has compiled the app without signing it. Until one route signs it, it cannot be installed on an iPhone.
 
+**Decision (2026-12-31): no paid Apple membership.** TestFlight (B2) is therefore not used. The free ways are Route A on a borrowed Mac, or the Android APK on an ARCore phone.
+
 ## Requirements for both routes
 | Requirement | Detail |
 | --- | --- |
