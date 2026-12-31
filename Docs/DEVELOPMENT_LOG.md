@@ -135,3 +135,9 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - The iOS export had no 1024-pixel store icon, which TestFlight requires. An app icon was added and is covered by a test.
 - Checked: EditMode 55 of 55, PlayMode 23 of 23, iOS export with 0 errors. Its 8 warnings come from Unity's own shaders. The workflow's syntax is valid and the zip is intact.
 - **Not done:** the workflow has not run, so the app has not been compiled by Xcode, signed or installed.
+
+## 2026-12-31: first cloud build succeeded
+- GitHub's macOS 26 machine compiled and linked the exported project with Xcode 26.6: `ARCHIVE SUCCEEDED`, 3.5 minutes in total.
+- Checked in the built app: arm64, ARKit linked, camera text present, bundle ID `com.arcombatarena.game`, 90 MB. The unsigned `.ipa` is 28 MB and GitHub keeps it for 3 days.
+- The export was uploaded in parts made by `Tools/split_ios.py`; the cloud Mac confirmed their checksum.
+- **Not done:** signing, installing and playing on the iPhone.

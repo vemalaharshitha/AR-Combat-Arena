@@ -1,7 +1,7 @@
 # iPhone deployment: Mac route and cloud route
 
 Checked on 2026-12-31. Both routes start from the same exported Xcode project, `Builds/iOS`.
-**Neither route has been run yet.** Until one of them signs the app, there is nothing that can be installed on an iPhone.
+Route B has compiled the app without signing it. Until one route signs it, it cannot be installed on an iPhone.
 
 ## Requirements for both routes
 | Requirement | Detail |
@@ -35,7 +35,7 @@ With a free Apple ID, install within 7 days of the demonstration.
 ## Route B: cloud Mac (chosen on 2026-12-31)
 GitHub's `macos-26` machine compiles the Xcode project that Windows exports. Its default Xcode is 26.6, and no Unity licence is needed there.
 Prepared: `.github/workflows/ios.yml` (the build steps) and `Tools/pack_ios.ps1` (packs the export).
-**The workflow has not run yet.** On Windows only its syntax could be checked.
+**The `unsigned` goal works** (run 1, 2026-12-31, 3.5 minutes). The `testflight` goal has not been tried.
 
 | | B1: unsigned build | B2: TestFlight |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ If the upload does not work, run `python Tools/split_ios.py` and attach every fi
 2. If it succeeds, download `ARCombatArena-unsigned` at the bottom of the run page. It is kept for 3 days.
 3. If it fails, download `xcodebuild-log` from the same place.
 
-Cost: GitHub Free includes 12 USD of build time a month for private repositories. The Mac costs 0.062 USD a minute, so that is about 190 minutes. How long one build takes is not known yet; the workflow stops itself after 90 minutes.
+Cost: GitHub Free includes 12 USD of build time a month for private repositories. The Mac costs 0.062 USD a minute, so that is about 190 minutes. The first build took 3.5 minutes. The workflow stops itself after 90 minutes.
 
 ### Step 3, B1: install with a free Apple ID
 An unsigned `.ipa` cannot be installed as it is. A tool such as Sideloadly signs it on Windows and installs it by cable.
@@ -101,7 +101,7 @@ An Admin key gives full access to your Apple developer account. Never paste it i
 | Camera text, landscape only, iOS 16+, ARM64 | Done |
 | App icon, including the 1024-pixel store icon | Done |
 | No signing data in the export | Done |
-| Compiled by Xcode 26 or newer | **Not done** |
+| Compiled by Xcode 26.6, 0 errors | Done, cloud run 1 |
 | Signed with an Apple account | **Not done** |
 | Installed and played on the iPhone | **Not done** |
 
