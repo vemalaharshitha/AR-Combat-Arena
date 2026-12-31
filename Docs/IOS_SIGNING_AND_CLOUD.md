@@ -55,6 +55,8 @@ Only two files leave your PC. The game's source code and Git history stay here.
 
 After a new export, run `Tools/pack_ios.ps1` again and replace the file in that release.
 
+If the upload does not work, run `python Tools/split_ios.py` and attach every file in `Builds/ios-parts` instead. They total about 121 MB, each under 10 MB. The workflow joins them and checks the result.
+
 ### Step 2: compile (you press the button)
 1. **Actions > iOS > Run workflow**, keep the goal `unsigned`.
 2. If it succeeds, download `ARCombatArena-unsigned` at the bottom of the run page. It is kept for 3 days.

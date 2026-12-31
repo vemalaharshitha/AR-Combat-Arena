@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Release that holds ios-export.zip
+        description: Release that holds ios-export.zip or its parts
         required: true
         default: ios-export
       goal:
@@ -46,10 +46,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern ios-export.zip
-          mkdir export
-          unzip -q ios-export.zip -d export
-          rm ios-export.zip
+          mkdir download export
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir download --pattern "ios-export.*"
+          if [ -f download/ios-export.zip ]; then
+            unzip -q download/ios-export.zip -d export
+          else
+            # Parts made by Tools/split_ios.py
+            cat download/ios-export.part* > ios-export.tar.xz
+            shasum -a 256 -c download/ios-export.sha256
+            python3 -c "import tarfile; tarfile.open('ios-export.tar.xz', 'r:xz').extractall('export')"
+            rm ios-export.tar.xz
+          fi
+          rm -r download
           test -f export/Unity-iPhone.xcodeproj/project.pbxproj
           find export -name "*.sh" -exec chmod +x {} +
           # Apple refuses two uploads with the same build number.
