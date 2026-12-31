@@ -1,6 +1,6 @@
 # Runs one Unity batch step for this project. Close the project in the Unity Editor first.
 # Usage: powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Step EditMode
-param([Parameter(Mandatory)][ValidateSet('Foundation','EditMode','PlayMode','Windows','iOS')][string]$Step)
+param([Parameter(Mandatory)][ValidateSet('Foundation','EditMode','PlayMode','Windows','iOS','Android')][string]$Step)
 $root = Split-Path $PSScriptRoot -Parent
 $version = ((Get-Content "$root\ProjectSettings\ProjectVersion.txt")[0] -split ': ')[1]
 $editor = "C:\Program Files\Unity\Hub\Editor\$version\Editor\Unity.exe"
@@ -8,11 +8,12 @@ if (-not (Test-Path $editor)) { throw "Unity $version is not installed at $edito
 New-Item -ItemType Directory -Force "$root\Logs","$root\TestResults" | Out-Null
 $log = "$root\Logs\$Step.log"; $xml = "$root\TestResults\$Step.xml"
 Remove-Item $xml -ErrorAction SilentlyContinue
-$target = if ($Step -eq 'iOS') { 'iOS' } else { 'Win64' }
+$target = if ($Step -in 'iOS','Android') { $Step } else { 'Win64' }
 $action = switch ($Step) {
   'Foundation' { '-quit -executeMethod ARCombatArena.EditorTools.FoundationBuilder.Run' }
   'Windows'    { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.Windows' }
   'iOS'        { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.ExportIOS' }
+  'Android'    { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.Android' }
   default      { "-runTests -testPlatform $Step -testResults `"$xml`"" }
 }
 $watch = [Diagnostics.Stopwatch]::StartNew()

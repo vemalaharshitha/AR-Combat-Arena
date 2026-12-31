@@ -22,8 +22,8 @@ namespace ARCombatArena.UI
         {
             var root = GameRoot.Instance;
             if (root == null) return;
-            var session = root.Session;
-            menuButton.onClick.AddListener(() => root.Scenes.TryGo(SceneId.MainMenu));
+            var session = root.Game.Session;
+            menuButton.onClick.AddListener(() => root.Game.OpenMainMenu());
             replayButton.interactable = session != null;
             if (session == null) return;
 
@@ -31,7 +31,7 @@ namespace ARCombatArena.UI
             modeValue.text = session.Mode.DisplayName;
             experienceValue.text = session.Experience == CombatExperience.RealWorldAR ? "Real-World AR" : "Foundry";
             timeValue.text = FormatTime(session.DurationSeconds);
-            replayButton.onClick.AddListener(() => root.StartSession(session.Mode.Id, session.Experience));
+            replayButton.onClick.AddListener(() => root.Game.StartSession(session.Mode.Id, session.Experience));
         }
 
         public static string FormatTime(double seconds)

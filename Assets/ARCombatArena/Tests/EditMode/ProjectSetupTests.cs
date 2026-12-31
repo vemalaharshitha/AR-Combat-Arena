@@ -59,6 +59,17 @@ namespace ARCombatArena.Tests
                 Assert.IsInstanceOf<UniversalRenderPipelineAsset>(QualitySettings.GetRenderPipelineAssetAt(i), QualitySettings.names[i]);
         }
 
+        [Test] public void Android_IsConfiguredForLandscapeARCore()
+        {
+            Assert.IsTrue(XRPackageMetadataStore.IsLoaderAssigned("UnityEngine.XR.ARCore.ARCoreLoader", BuildTargetGroup.Android));
+            var manager = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android).Manager;
+            Assert.IsTrue(manager.automaticLoading && manager.automaticRunning, "XR must start with the app");
+            Assert.AreEqual(ProjectConfigurator.BundleId, PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android));
+            Assert.AreEqual(ScriptingImplementation.IL2CPP, PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android));
+            Assert.AreEqual(AndroidArchitecture.ARM64, PlayerSettings.Android.targetArchitectures);
+            CollectionAssert.AreEqual(new[] { GraphicsDeviceType.OpenGLES3 }, PlayerSettings.GetGraphicsAPIs(BuildTarget.Android));
+        }
+
         [Test] public void IOS_IsConfiguredForLandscapeARKit()
         {
             Assert.IsTrue(XRPackageMetadataStore.IsLoaderAssigned("UnityEngine.XR.ARKit.ARKitLoader", BuildTargetGroup.iOS));

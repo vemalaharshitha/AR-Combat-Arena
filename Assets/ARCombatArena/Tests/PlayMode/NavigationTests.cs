@@ -48,8 +48,16 @@ namespace ARCombatArena.Tests
         private static IEnumerator OpenMenu()
         {
             while (GameRoot.Instance.Scenes.IsTransitioning) yield return null;
-            GameRoot.Instance.Scenes.TryGo(SceneId.MainMenu);
+            GameRoot.Instance.Game.OpenMainMenu();
             yield return WaitFor(SceneId.MainMenu);
+        }
+
+        private static IEnumerator OpenModes()
+        {
+            yield return OpenMenu();
+            Object.FindFirstObjectByType<MainMenuController>().PlayButton.onClick.Invoke();
+            yield return WaitFor(SceneId.ModeSelect);
+            Assert.AreEqual(GameState.ModeSelect, GameRoot.Instance.Game.State);
         }
 
         [UnityTest] public IEnumerator Boot_ContinuesToMenu()
@@ -66,52 +74,83 @@ namespace ARCombatArena.Tests
             foreach (var mode in GameRoot.Instance.Modes.Modes)
             {
                 if (!mode.IsSelectable) continue;
-                yield return OpenMenu();
-                var menu = Object.FindFirstObjectByType<MainMenuController>();
+                yield return OpenModes();
+                var menu = Object.FindFirstObjectByType<ModeSelectController>();
                 menu.Select(experience);
                 menu.Select(mode.Id);
                 menu.Deploy();
                 yield return WaitFor(scene);
-                Assert.AreEqual(mode.Id, GameRoot.Instance.Session.Mode.Id);
+                Assert.AreEqual(mode.Id, GameRoot.Instance.Game.Session.Mode.Id);
 
                 Object.FindFirstObjectByType<GameplayShellController>().EndButton.onClick.Invoke();
                 yield return WaitFor(SceneId.Results);
-                Assert.AreEqual(SessionOutcome.Abandoned, GameRoot.Instance.Session.Outcome);
-                Assert.Greater(GameRoot.Instance.Session.DurationSeconds, 0);
+                Assert.AreEqual(SessionOutcome.Abandoned, GameRoot.Instance.Game.Session.Outcome);
+                Assert.Greater(GameRoot.Instance.Game.Session.DurationSeconds, 0);
 
                 Object.FindFirstObjectByType<ResultsController>().MenuButton.onClick.Invoke();
                 yield return WaitFor(SceneId.MainMenu);
-                menu = Object.FindFirstObjectByType<MainMenuController>();
+                yield return OpenModes();
+                menu = Object.FindFirstObjectByType<ModeSelectController>();
                 Assert.AreEqual(mode.Id, menu.Mode, "Menu should remember the last mode");
                 Assert.AreEqual(experience, menu.Experience, "Menu should remember the last battlefield");
             }
+        }
+
+        [UnityTest] public IEnumerator Pause_StopsTime_AndResumeRestoresIt([Values] CombatExperience experience)
+        {
+            yield return OpenMenu();
+            var game = GameRoot.Instance.Game;
+            Assert.IsFalse(game.Pause(), "Menus cannot be paused");
+            int played = GameRoot.Instance.Save.Data.profile.sessionsPlayed;
+            game.StartSession(GameModeId.PracticeArena, experience);
+            yield return WaitFor(experience == CombatExperience.RealWorldAR ? SceneId.ARCombat : SceneId.Foundry);
+            var shell = Object.FindFirstObjectByType<GameplayShellController>();
+            Assert.AreEqual(GameState.Playing, game.State);
+            Assert.IsFalse(shell.PausePanelVisible);
+
+            shell.PauseButton.onClick.Invoke();
+            Assert.AreEqual(GameState.Paused, game.State);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(shell.PausePanelVisible);
+
+            shell.ResumeButton.onClick.Invoke();
+            Assert.AreEqual(GameState.Playing, game.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(shell.PausePanelVisible);
+
+            shell.PauseButton.onClick.Invoke();
+            shell.EndButton.onClick.Invoke();
+            yield return WaitFor(SceneId.Results);
+            Assert.AreEqual(GameState.Results, game.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(played + 1, GameRoot.Instance.Save.Data.profile.sessionsPlayed);
         }
 
         [UnityTest] public IEnumerator PlayAgain_StartsFreshSession()
         {
             yield return OpenMenu();
             var root = GameRoot.Instance;
-            Assert.IsTrue(root.StartSession(GameModeId.PracticeArena, CombatExperience.Foundry));
+            Assert.IsTrue(root.Game.StartSession(GameModeId.PracticeArena, CombatExperience.Foundry));
             yield return WaitFor(SceneId.Foundry);
-            var first = root.Session;
-            root.EndSession(SessionOutcome.Abandoned);
+            var first = root.Game.Session;
+            root.Game.EndSession(SessionOutcome.Abandoned);
             yield return WaitFor(SceneId.Results);
             Object.FindFirstObjectByType<ResultsController>().ReplayButton.onClick.Invoke();
             yield return WaitFor(SceneId.Foundry);
-            Assert.AreNotSame(first, root.Session);
-            Assert.AreEqual(SessionOutcome.InProgress, root.Session.Outcome);
+            Assert.AreNotSame(first, root.Game.Session);
+            Assert.AreEqual(SessionOutcome.InProgress, root.Game.Session.Outcome);
         }
 
         [UnityTest] public IEnumerator LockedMode_AndDoubleTap_AreRejected()
         {
             yield return OpenMenu();
             var root = GameRoot.Instance;
-            Assert.IsFalse(root.StartSession(GameModeId.TeamBattle, CombatExperience.Foundry));
+            Assert.IsFalse(root.Game.StartSession(GameModeId.TeamBattle, CombatExperience.Foundry));
             Assert.IsFalse(root.Scenes.IsTransitioning);
-            Assert.IsTrue(root.StartSession(GameModeId.SoloSurvival, CombatExperience.Foundry));
-            var session = root.Session;
-            Assert.IsFalse(root.StartSession(GameModeId.BossBattles, CombatExperience.RealWorldAR));
-            Assert.AreSame(session, root.Session);
+            Assert.IsTrue(root.Game.StartSession(GameModeId.SoloSurvival, CombatExperience.Foundry));
+            var session = root.Game.Session;
+            Assert.IsFalse(root.Game.StartSession(GameModeId.BossBattles, CombatExperience.RealWorldAR));
+            Assert.AreSame(session, root.Game.Session);
             yield return WaitFor(SceneId.Foundry);
         }
 

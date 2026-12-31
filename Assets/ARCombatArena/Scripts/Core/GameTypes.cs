@@ -16,7 +16,7 @@ namespace ARCombatArena.Core
     }
 
     /// <summary>Each value's name is the scene's file name.</summary>
-    public enum SceneId { Boot, MainMenu, ARCombat, Foundry, Results }
+    public enum SceneId { Boot, MainMenu, ModeSelect, ARCombat, Foundry, Results }
 
     public enum SessionOutcome { InProgress, Completed, Defeated, Abandoned }
 }

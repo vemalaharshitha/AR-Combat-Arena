@@ -17,8 +17,27 @@ namespace ARCombatArena.Core
     [Serializable]
     public sealed class PlayerProfile
     {
-        public string displayName = "Operator";
+        public const string DefaultName = "Operator";
+        public const int MaxNameLength = 16;
+
+        public string displayName = DefaultName;
         public int totalXp;
+        public int sessionsPlayed;
+        public double secondsPlayed;
+
+        /// <summary>Trims the name; an empty one becomes the default. '<' and '>' would be read as text formatting.</summary>
+        public void Rename(string value)
+        {
+            string clean = (value ?? "").Replace("<", "").Replace(">", "").Trim();
+            if (clean.Length > MaxNameLength) clean = clean.Substring(0, MaxNameLength).TrimEnd();
+            displayName = clean.Length == 0 ? DefaultName : clean;
+        }
+
+        public void RecordSession(double seconds)
+        {
+            sessionsPlayed++;
+            secondsPlayed += Math.Max(0, seconds);
+        }
     }
 
     [Serializable]

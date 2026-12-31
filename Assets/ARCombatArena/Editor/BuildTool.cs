@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
@@ -22,6 +23,18 @@ namespace ARCombatArena.EditorTools
             if (!Directory.EnumerateFiles(output, "libUnityARKit.a", SearchOption.AllDirectories).Any())
                 throw new BuildFailedException("The iOS export does not contain libUnityARKit.a.");
             Debug.Log("[Build] ARKit native library is included.");
+        }
+
+        [MenuItem("AR Combat Arena/Build Android APK")]
+        public static void Android()
+        {
+            const string output = "Builds/Android/ARCombatArena.apk";
+            EditorUserBuildSettings.buildAppBundle = false;
+            Build(BuildTarget.Android, output);
+            using (var apk = ZipFile.OpenRead(output))
+                if (!apk.Entries.Any(e => e.FullName == "lib/arm64-v8a/libUnityARCore.so"))
+                    throw new BuildFailedException("The APK does not contain libUnityARCore.so.");
+            Debug.Log("[Build] ARCore native library is included.");
         }
 
         private static void Build(BuildTarget target, string output)

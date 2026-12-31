@@ -11,7 +11,7 @@ namespace ARCombatArena.UI
         private IEnumerator Start()
         {
             yield return new WaitForSecondsRealtime(holdSeconds);
-            if (GameRoot.Instance != null) GameRoot.Instance.Scenes.TryGo(SceneId.MainMenu);
+            if (GameRoot.Instance != null) GameRoot.Instance.Game.OpenMainMenu();
         }
     }
 }

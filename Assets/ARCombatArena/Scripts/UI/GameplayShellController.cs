@@ -5,21 +5,47 @@ using UnityEngine.UI;
 
 namespace ARCombatArena.UI
 {
-    /// <summary>Phase 1 shell for both gameplay scenes: proves the navigation path. It contains no gameplay.</summary>
+    /// <summary>Phase 1 shell for both gameplay scenes: session, pause and exit. It contains no gameplay.</summary>
     public sealed class GameplayShellController : MonoBehaviour
     {
         [SerializeField] private TMP_Text modeLabel;
+        [SerializeField] private Button pauseButton;
+        [SerializeField] private CanvasGroup pausePanel;
+        [SerializeField] private Button resumeButton;
         [SerializeField] private Button endButton;
 
+        private GameManager game;
+
+        public Button PauseButton => pauseButton;
+        public Button ResumeButton => resumeButton;
         public Button EndButton => endButton;
+        public bool PausePanelVisible => pausePanel.alpha > 0f;
 
         private void Start()
         {
-            var root = GameRoot.Instance;
-            if (root == null) return;
-            modeLabel.text = root.Session != null ? root.Session.Mode.DisplayName.ToUpperInvariant() : "NO ACTIVE SESSION";
+            ShowPause(false);
+            if (GameRoot.Instance == null) return;
+            game = GameRoot.Instance.Game;
+            modeLabel.text = game.Session != null ? game.Session.Mode.DisplayName.ToUpperInvariant() : "NO ACTIVE SESSION";
+            pauseButton.onClick.AddListener(() => game.Pause());
+            resumeButton.onClick.AddListener(() => game.Resume());
             // Nothing can be won yet, so leaving is recorded as abandoned rather than as a victory.
-            endButton.onClick.AddListener(() => root.EndSession(SessionOutcome.Abandoned));
+            endButton.onClick.AddListener(() => game.EndSession(SessionOutcome.Abandoned));
+            game.StateChanged += OnStateChanged;
+        }
+
+        private void OnDestroy() { if (game != null) game.StateChanged -= OnStateChanged; }
+
+        private void OnStateChanged(GameState previous, GameState next)
+        {
+            // The panel stays up while the results screen loads behind the fade.
+            if (next != GameState.Loading) ShowPause(next == GameState.Paused);
+        }
+
+        private void ShowPause(bool visible)
+        {
+            pausePanel.alpha = visible ? 1f : 0f;
+            pausePanel.interactable = pausePanel.blocksRaycasts = visible;
         }
     }
 }

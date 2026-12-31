@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 8461492141519665827}
   - component: {fileID: 4464374839375046291}
   - component: {fileID: 4775003183204404753}
+  - component: {fileID: 8492839763361407099}
   m_Layer: 0
   m_Name: GameRoot
   m_TagString: Untagged
@@ -255,6 +256,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameRoot
   modes: {fileID: 11400000, guid: 69cf8cbbcd3850945b753e821fb6c529, type: 2}
   scenes: {fileID: 4464374839375046291}
+  game: {fileID: 8492839763361407099}
+--- !u!114 &8492839763361407099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3626331019371017418}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be9bda57bc133044d9a59ef426dfaf23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameManager
 --- !u!1 &3756317439662123958
 GameObject:
   m_ObjectHideFlags: 0

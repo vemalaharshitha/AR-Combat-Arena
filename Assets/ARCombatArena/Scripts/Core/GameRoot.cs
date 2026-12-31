@@ -12,13 +12,14 @@ namespace ARCombatArena.Core
 
         [SerializeField] private GameModeCatalog modes;
         [SerializeField] private SceneFlow scenes;
+        [SerializeField] private GameManager game;
 
         public static GameRoot Instance { get; private set; }
 
         public GameModeCatalog Modes => modes;
         public SceneFlow Scenes => scenes;
         public SaveService Save { get; private set; }
-        public GameSession Session { get; private set; }
+        public GameManager Game => game;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Create()
@@ -37,32 +38,18 @@ namespace ARCombatArena.Core
             Application.targetFrameRate = 60;
             Save = new SaveService(Application.persistentDataPath);
             Save.Load();
+            game.Initialise(modes, scenes, Save);
         }
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
         // iOS may terminate a suspended app without calling OnApplicationQuit.
-        private void OnApplicationPause(bool paused) { if (paused) Save?.Save(); }
-        private void OnApplicationQuit() => Save?.Save();
-
-        public bool StartSession(GameModeId modeId, CombatExperience experience)
+        private void OnApplicationPause(bool paused)
         {
-            var mode = modes.Find(modeId);
-            if (mode == null || !mode.IsSelectable) return false;
-            if (!scenes.TryGo(experience == CombatExperience.RealWorldAR ? SceneId.ARCombat : SceneId.Foundry)) return false;
-
-            Session = new GameSession(mode, experience, Time.realtimeSinceStartupAsDouble);
-            Save.Data.lastMode = modeId;
-            Save.Data.lastExperience = experience;
+            if (!paused || Save == null) return;
+            game.Pause(); // Ignored outside gameplay.
             Save.Save();
-            return true;
         }
-
-        public bool EndSession(SessionOutcome outcome)
-        {
-            if (!scenes.TryGo(SceneId.Results)) return false;
-            Session?.End(outcome, Time.realtimeSinceStartupAsDouble);
-            return true;
-        }
+        private void OnApplicationQuit() => Save?.Save();
     }
 }

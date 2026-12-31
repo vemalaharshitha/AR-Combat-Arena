@@ -5,64 +5,38 @@ using UnityEngine.UI;
 
 namespace ARCombatArena.UI
 {
+    /// <summary>Title screen with the player's offline profile.</summary>
     public sealed class MainMenuController : MonoBehaviour
     {
-        [SerializeField] private SelectableCard arCard;
-        [SerializeField] private SelectableCard foundryCard;
-        [Tooltip("One card per mode, in catalog order.")]
-        [SerializeField] private SelectableCard[] modeCards;
-        [SerializeField] private TMP_Text operatorLabel;
-        [SerializeField] private TMP_Text modeTitle;
-        [SerializeField] private TMP_Text modeDescription;
-        [SerializeField] private Button deployButton;
+        [SerializeField] private Button playButton;
+        [SerializeField] private TMP_InputField nameInput;
+        [SerializeField] private TMP_Text xpValue;
+        [SerializeField] private TMP_Text sessionsValue;
+        [SerializeField] private TMP_Text timeValue;
 
         private GameRoot root;
 
-        public CombatExperience Experience { get; private set; }
-        public GameModeId Mode { get; private set; }
+        public Button PlayButton => playButton;
 
         private void Start()
         {
             root = GameRoot.Instance;
             if (root == null) { enabled = false; return; }
-
-            var save = root.Save.Data;
-            operatorLabel.text = $"{save.profile.displayName.ToUpperInvariant()}   <color=#2EE6FF>{save.profile.totalXp:N0} XP</color>";
-
-            arCard.Bind("REAL-WORLD AR", "Fight inside your own room", true, () => Select(CombatExperience.RealWorldAR));
-            foundryCard.Bind("FOUNDRY", "Fully virtual 3D combat", true, () => Select(CombatExperience.Foundry));
-
-            var modes = root.Modes.Modes;
-            for (int i = 0; i < modeCards.Length; i++)
-            {
-                var mode = modes[i];
-                string caption = !mode.IsSelectable ? "COMING LATER" : mode.IsMultiplayer ? "MULTIPLAYER" : "SOLO";
-                modeCards[i].Bind(mode.DisplayName.ToUpperInvariant(), caption, mode.IsSelectable, () => Select(mode.Id));
-            }
-
-            deployButton.onClick.AddListener(Deploy);
-            Select(save.lastExperience);
-            var last = root.Modes.Find(save.lastMode);
-            Select(last != null && last.IsSelectable ? last.Id : GameModeId.SoloSurvival);
+            var profile = root.Save.Data.profile;
+            nameInput.characterLimit = PlayerProfile.MaxNameLength;
+            nameInput.SetTextWithoutNotify(profile.displayName);
+            xpValue.text = profile.totalXp.ToString("N0");
+            sessionsValue.text = profile.sessionsPlayed.ToString("N0");
+            timeValue.text = ResultsController.FormatTime(profile.secondsPlayed);
+            nameInput.onEndEdit.AddListener(Rename);
+            playButton.onClick.AddListener(() => root.Game.OpenModeSelect());
         }
 
-        public void Select(CombatExperience experience)
+        public void Rename(string value)
         {
-            Experience = experience;
-            arCard.SetSelected(experience == CombatExperience.RealWorldAR);
-            foundryCard.SetSelected(experience == CombatExperience.Foundry);
+            root.Save.Data.profile.Rename(value);
+            nameInput.SetTextWithoutNotify(root.Save.Data.profile.displayName);
+            root.Save.Save();
         }
-
-        public void Select(GameModeId id)
-        {
-            var mode = root.Modes.Find(id);
-            if (mode == null || !mode.IsSelectable) return;
-            Mode = id;
-            for (int i = 0; i < modeCards.Length; i++) modeCards[i].SetSelected(root.Modes.Modes[i].Id == id);
-            modeTitle.text = mode.DisplayName.ToUpperInvariant();
-            modeDescription.text = mode.Description;
-        }
-
-        public void Deploy() => root.StartSession(Mode, Experience);
     }
 }

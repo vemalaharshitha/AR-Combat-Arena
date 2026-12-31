@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.XR.ARCore;
 using UnityEditor.XR.ARKit;
 using UnityEditor.XR.Management;
 using UnityEditor.XR.Management.Metadata;
@@ -20,6 +21,7 @@ namespace ARCombatArena.EditorTools
         // Batch-mode builds silently omit ARKit's native library unless this define is already saved in the project.
         public const string ArKitDefine = "UNITY_XR_ARKIT_LOADER_ENABLED";
         private const string ArKitLoader = "UnityEngine.XR.ARKit.ARKitLoader";
+        private const string ArCoreLoader = "UnityEngine.XR.ARCore.ARCoreLoader";
 
         public static void Apply()
         {
@@ -56,6 +58,17 @@ namespace ARCombatArena.EditorTools
             PlayerSettings.iOS.cameraUsageDescription = "The camera shows your surroundings so enemies can appear in the room around you.";
             // The first edge swipe reaches the game instead of closing it mid-fight.
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
+
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36; // Matches the installed build tools.
+            PlayerSettings.Android.bundleVersionCode = 1;
+            // OpenGL ES 3 has the widest ARCore device support.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+            PlayerSettings.Android.renderOutsideSafeArea = true; // SafeAreaFitter keeps the controls clear of cutouts.
 
             // Windows build: a window with the iPhone 14 Pro Max aspect ratio.
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -113,26 +126,37 @@ namespace ARCombatArena.EditorTools
                 AssetDatabase.CreateAsset(perTarget, "Assets/XR/XRGeneralSettingsPerBuildTarget.asset");
                 EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, perTarget, true);
             }
-            if (!perTarget.HasSettingsForBuildTarget(BuildTargetGroup.iOS)) perTarget.CreateDefaultSettingsForBuildTarget(BuildTargetGroup.iOS);
-            if (!perTarget.HasManagerSettingsForBuildTarget(BuildTargetGroup.iOS)) perTarget.CreateDefaultManagerSettingsForBuildTarget(BuildTargetGroup.iOS);
-
-            if (!XRPackageMetadataStore.IsLoaderAssigned(ArKitLoader, BuildTargetGroup.iOS)
-                && !XRPackageMetadataStore.AssignLoader(perTarget.ManagerSettingsForBuildTarget(BuildTargetGroup.iOS), ArKitLoader, BuildTargetGroup.iOS))
-                throw new BuildFailedException("Could not enable the ARKit loader for iOS.");
-            var manager = perTarget.ManagerSettingsForBuildTarget(BuildTargetGroup.iOS);
-            manager.automaticLoading = true;
-            manager.automaticRunning = true;
-            EditorUtility.SetDirty(manager);
+            EnableLoader(perTarget, BuildTargetGroup.iOS, NamedBuildTarget.iOS, ArKitLoader, ArKitDefine);
+            EnableLoader(perTarget, BuildTargetGroup.Android, NamedBuildTarget.Android, ArCoreLoader, null); // ARCore needs no define.
             EditorUtility.SetDirty(perTarget);
-
-            var defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.iOS).Split(';').Where(d => d.Length > 0).ToList();
-            if (!defines.Contains(ArKitDefine)) defines.Add(ArKitDefine);
-            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.iOS, string.Join(";", defines));
 
             var arkit = ARKitSettings.GetOrCreateSettings();
             arkit.requirement = ARKitSettings.Requirement.Required;
             EditorUtility.SetDirty(arkit);
             ARKitSettings.currentSettings = arkit;
+
+            // Optional: Foundry also has to run on Android phones without ARCore.
+            var arcore = ARCoreSettings.GetOrCreateSettings();
+            arcore.requirement = ARCoreSettings.Requirement.Optional;
+            EditorUtility.SetDirty(arcore);
+            ARCoreSettings.currentSettings = arcore;
+        }
+
+        private static void EnableLoader(XRGeneralSettingsPerBuildTarget perTarget, BuildTargetGroup group, NamedBuildTarget named, string loader, string define)
+        {
+            if (!perTarget.HasSettingsForBuildTarget(group)) perTarget.CreateDefaultSettingsForBuildTarget(group);
+            if (!perTarget.HasManagerSettingsForBuildTarget(group)) perTarget.CreateDefaultManagerSettingsForBuildTarget(group);
+            var manager = perTarget.ManagerSettingsForBuildTarget(group);
+            if (!XRPackageMetadataStore.IsLoaderAssigned(loader, group) && !XRPackageMetadataStore.AssignLoader(manager, loader, group))
+                throw new BuildFailedException($"Could not enable {loader} for {group}.");
+            manager.automaticLoading = true;
+            manager.automaticRunning = true;
+            EditorUtility.SetDirty(manager);
+
+            if (define == null) return;
+            var defines = PlayerSettings.GetScriptingDefineSymbols(named).Split(';').Where(d => d.Length > 0).ToList();
+            if (!defines.Contains(define)) defines.Add(define);
+            PlayerSettings.SetScriptingDefineSymbols(named, string.Join(";", defines));
         }
     }
 }

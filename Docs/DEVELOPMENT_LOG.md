@@ -35,10 +35,32 @@ Results are recorded only for checks that were actually run. "Automated" means U
 | Screen layout | All five screens rendered at 2796x1290 with the iPhone 14 Pro Max safe area; nothing cut off |
 
 The first iOS export from a deep scratch folder reported 1 error from the Windows path limit. The build tool now treats any error as a failure, and the final export was made from the real project folder.
-Android is not configured in this phase, so there is no APK.
 
 ### Physical-device results
 None. The app has not been compiled in Xcode, installed on an iPhone or tested with a real camera.
+
+## Phase 1 additions: mode selection, game states and Android (2026-12-31)
+
+### Implemented
+- Separate ModeSelect scene. The main menu is now a title screen with the offline player profile: editable name, XP, sessions and time played. XP stays at 0 until later phases award it.
+- `GameManager` owns the session and navigation. `GameStateMachine` covers Booting, Loading, MainMenu, ModeSelect, Playing, Paused and Results, and rejects impossible changes.
+- Pause menu in both gameplay scenes. Paused time is not counted, and the game pauses when the app goes to the background.
+- Android setup: ARCore 6.3.5 (same version as AR Foundation and ARKit), IL2CPP, ARM64, Android 8 or later, target API 36, OpenGL ES 3, landscape. ARCore is optional, so Foundry can run on phones without it.
+- `Android` step in `Tools/unity.ps1`. The build fails if `libUnityARCore.so` is missing from the APK. iOS settings and checks are unchanged.
+
+### Defects found and fixed
+| Problem | Fix |
+| --- | --- |
+| The scene title showed through the pause menu text | Solid panel behind the pause menu |
+
+### Automated results
+| Check | Result |
+| --- | --- |
+| EditMode tests | 35 of 35 passed |
+| PlayMode tests | 8 of 8 passed |
+| Screen layout | Main menu, mode select, AR, pause and results rendered at 2796x1290 with the iPhone 14 Pro Max safe area; nothing cut off |
+| Android APK | Not built yet: the first attempt was interrupted by an app restart before it finished |
+| Windows build and iOS export | Not repeated since these additions |
 
 ### Next
 Phase 2, AR foundation: AR camera, plane detection, raycasting, placement reticle, anchoring and tracking management. Waiting for approval.

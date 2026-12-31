@@ -68,10 +68,65 @@ namespace ARCombatArena.Tests
             UnityEngine.Object.DestroyImmediate(mode);
         }
 
+        [Test] public void PausedTime_IsNotCounted()
+        {
+            var mode = ScriptableObject.CreateInstance<GameModeDefinition>();
+            var session = new GameSession(mode, CombatExperience.Foundry, 0);
+            session.Pause(10); session.Pause(12); session.Resume(30);
+            session.Pause(40);
+            session.End(SessionOutcome.Abandoned, 100);
+            Assert.AreEqual(20, session.DurationSeconds);
+            UnityEngine.Object.DestroyImmediate(mode);
+        }
+
         [TestCase(0, "00:00")]
         [TestCase(65.9, "01:05")]
         [TestCase(3725, "62:05")]
         public void TimeFormatting(double seconds, string expected) => Assert.AreEqual(expected, ResultsController.FormatTime(seconds));
+    }
+
+    public sealed class GameStateTests
+    {
+        [Test] public void NormalRoute_IsAccepted_AndReported()
+        {
+            var states = new GameStateMachine();
+            int changes = 0;
+            states.Changed += (_, __) => changes++;
+            var route = new[] { GameState.Loading, GameState.MainMenu, GameState.Loading, GameState.ModeSelect, GameState.Loading,
+                GameState.Playing, GameState.Paused, GameState.Playing, GameState.Paused, GameState.Loading, GameState.Results };
+            foreach (var next in route) Assert.IsTrue(states.TryChange(next), next.ToString());
+            Assert.AreEqual(route.Length, changes);
+        }
+
+        [TestCase(GameState.MainMenu, GameState.Paused)]
+        [TestCase(GameState.MainMenu, GameState.Playing)]
+        [TestCase(GameState.Playing, GameState.Results)]
+        [TestCase(GameState.Paused, GameState.Paused)]
+        [TestCase(GameState.Loading, GameState.Loading)]
+        [TestCase(GameState.Results, GameState.Booting)]
+        public void InvalidChange_IsRejected(GameState from, GameState to) => Assert.IsFalse(GameStateMachine.CanChange(from, to));
+    }
+
+    public sealed class PlayerProfileTests
+    {
+        [TestCase("  Nova  ", "Nova")]
+        [TestCase("", PlayerProfile.DefaultName)]
+        [TestCase(null, PlayerProfile.DefaultName)]
+        [TestCase("<b>X</b>", "bX/b")]
+        [TestCase("ABCDEFGHIJKLMNOPQRST", "ABCDEFGHIJKLMNOP")]
+        public void Rename_CleansInput(string input, string expected)
+        {
+            var profile = new PlayerProfile();
+            profile.Rename(input);
+            Assert.AreEqual(expected, profile.displayName);
+        }
+
+        [Test] public void OlderSave_WithoutNewFields_StillLoads()
+        {
+            var data = JsonUtility.FromJson<SaveData>("{\"version\":1,\"profile\":{\"displayName\":\"Nova\",\"totalXp\":5}}");
+            Assert.AreEqual("Nova", data.profile.displayName);
+            Assert.AreEqual(0, data.profile.sessionsPlayed);
+        }
     }
 
     public sealed class SafeAreaTests

@@ -106,6 +106,27 @@ namespace ARCombatArena.EditorTools
             return button;
         }
 
+        public static TMP_InputField Input(string name, Transform parent, float x0, float y0, float x1, float y1)
+        {
+            var rect = Rect(name, parent, x0, y0, x1, y1);
+            var fill = Image(rect, UiSprites.Panel, UiPalette.Void);
+            fill.raycastTarget = true;
+            Image(Rect("Outline", rect, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Cyan);
+            var area = Rect("TextArea", rect, 0.05f, 0.1f, 0.95f, 0.9f);
+            area.gameObject.AddComponent<RectMask2D>();
+            var text = Text("Text", area, 0, 0, 1, 1, "", 32, UiPalette.Text, TextAlignmentOptions.Left, true, 2);
+            text.enableAutoSizing = false; // The caret needs a fixed size.
+            text.richText = false;
+            var input = rect.gameObject.AddComponent<TMP_InputField>();
+            input.targetGraphic = fill;
+            input.textViewport = area;
+            input.textComponent = text;
+            input.richText = false;
+            input.caretColor = UiPalette.Cyan;
+            input.customCaretColor = true;
+            return input;
+        }
+
         public static SelectableCard Card(string name, Transform parent, float x0, float y0, float x1, float y1, float titleSize)
         {
             var rect = Rect(name, parent, x0, y0, x1, y1);

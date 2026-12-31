@@ -31,7 +31,7 @@ namespace ARCombatArena.EditorTools
         private static void RebuildFromMenu()
         {
             if (EditorUtility.DisplayDialog("Rebuild Foundation",
-                "This recreates the five foundation scenes and the GameRoot prefab. Manual edits to them will be lost.", "Rebuild", "Cancel")) Run();
+                "This recreates the six foundation scenes and the GameRoot prefab. Manual edits to them will be lost.", "Rebuild", "Cancel")) Run();
         }
 
         /// <summary>Batch entry point: -executeMethod ARCombatArena.EditorTools.FoundationBuilder.Run</summary>
@@ -46,6 +46,7 @@ namespace ARCombatArena.EditorTools
             BuildGameRoot();
             BuildBoot();
             BuildMainMenu();
+            BuildModeSelect();
             BuildGameplayShell(SceneId.ARCombat, "REAL-WORLD AR", "AR camera and surface detection arrive in Phase 2.");
             BuildGameplayShell(SceneId.Foundry, "FOUNDRY", "The Foundry combat level arrives in Phase 6.");
             BuildResults();
@@ -113,7 +114,8 @@ namespace ARCombatArena.EditorTools
             UiFactory.Wire(flow, ("overlay", group), ("progressFill", fill));
 
             var root = go.AddComponent<GameRoot>();
-            UiFactory.Wire(root, ("modes", catalog), ("scenes", flow));
+            var game = go.AddComponent<GameManager>();
+            UiFactory.Wire(root, ("modes", catalog), ("scenes", flow), ("game", game));
             PrefabUtility.SaveAsPrefabAsset(go, GameRootPath);
             Object.DestroyImmediate(go);
         }
@@ -149,11 +151,35 @@ namespace ARCombatArena.EditorTools
         private static void BuildMainMenu()
         {
             NewScreen(out var safe);
+            var hero = UiFactory.Rect("Hero", safe, 0, 0, 0.6f, 1);
+            UiFactory.Text("Name", hero, 0, 0.6f, 1, 0.84f, "AR COMBAT ARENA", 92, UiPalette.Text, TextAlignmentOptions.BottomLeft, true, 6);
+            UiFactory.Text("Tagline", hero, 0, 0.49f, 1, 0.59f, "Enter Reality. Experience the Battle.", 30, UiPalette.Cyan, TextAlignmentOptions.TopLeft, false, 2);
+            var play = UiFactory.Button("Play", hero, 0, 0.2f, 0.52f, 0.37f, "PLAY", true);
+            UiFactory.Entrance(hero, new Vector2(-50, 0), 0);
+
+            var panel = UiFactory.Rect("Profile", safe, 0.65f, 0.16f, 1, 0.84f);
+            UiFactory.Image(panel, UiSprites.Panel, UiPalette.Panel);
+            UiFactory.Image(UiFactory.Rect("Outline", panel, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
+            UiFactory.Text("NameLabel", panel, 0.06f, 0.84f, 0.94f, 0.95f, "Operator name (tap to change)", 22, UiPalette.Muted);
+            var nameInput = UiFactory.Input("NameInput", panel, 0.06f, 0.65f, 0.94f, 0.82f);
+            var xp = Row(panel, "XP", 0.43f, 0.59f);
+            var sessions = Row(panel, "Sessions", 0.25f, 0.41f);
+            var time = Row(panel, "Time played", 0.07f, 0.23f);
+            UiFactory.Entrance(panel, new Vector2(50, 0), 0.1f);
+
+            var controller = new GameObject("MainMenuController").AddComponent<MainMenuController>();
+            UiFactory.Wire(controller, ("playButton", play), ("nameInput", nameInput), ("xpValue", xp), ("sessionsValue", sessions), ("timeValue", time));
+            SaveScene(SceneId.MainMenu);
+        }
+
+        private static void BuildModeSelect()
+        {
+            NewScreen(out var safe);
 
             var header = UiFactory.Rect("Header", safe, 0, 0.86f, 1, 1);
-            UiFactory.Text("Name", header, 0, 0.36f, 0.62f, 1, "AR COMBAT ARENA", 56, UiPalette.Text, TextAlignmentOptions.Left, true, 5);
-            UiFactory.Text("Tagline", header, 0, 0, 0.62f, 0.36f, "Enter Reality. Experience the Battle.", 22, UiPalette.Cyan);
-            var profile = UiFactory.Text("Operator", header, 0.62f, 0.36f, 1, 1, "", 26, UiPalette.Text, TextAlignmentOptions.Right, true, 2);
+            UiFactory.Text("Name", header, 0, 0.36f, 0.62f, 1, "SELECT MISSION", 56, UiPalette.Text, TextAlignmentOptions.Left, true, 5);
+            UiFactory.Text("Hint", header, 0, 0, 0.62f, 0.36f, "Pick a battlefield and a mode, then deploy.", 22, UiPalette.Cyan);
+            var back = UiFactory.Button("Back", header, 0.84f, 0.2f, 1, 0.95f, "BACK", false);
 
             var left = UiFactory.Rect("Experience", safe, 0, 0, 0.31f, 0.82f);
             UiFactory.Text("Heading", left, 0, 0.93f, 1, 1, "Choose your battlefield", 24, UiPalette.Muted);
@@ -180,11 +206,11 @@ namespace ARCombatArena.EditorTools
             var deploy = UiFactory.Button("Deploy", detail, 0.68f, 0.2f, 0.97f, 0.8f, "DEPLOY", true);
             UiFactory.Entrance(right, new Vector2(50, 0), 0.12f);
 
-            var controller = new GameObject("MainMenuController").AddComponent<MainMenuController>();
-            UiFactory.Wire(controller, ("arCard", arCard), ("foundryCard", foundryCard), ("operatorLabel", profile),
+            var controller = new GameObject("ModeSelectController").AddComponent<ModeSelectController>();
+            UiFactory.Wire(controller, ("arCard", arCard), ("foundryCard", foundryCard), ("backButton", back),
                 ("modeTitle", title), ("modeDescription", description), ("deployButton", deploy));
             UiFactory.WireArray(controller, "modeCards", cards);
-            SaveScene(SceneId.MainMenu);
+            SaveScene(SceneId.ModeSelect);
         }
 
         private static void BuildGameplayShell(SceneId id, string title, string note)
@@ -195,9 +221,20 @@ namespace ARCombatArena.EditorTools
             UiFactory.Text("Title", block, 0, 0.45f, 1, 1, title, 84, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
             UiFactory.Text("Note", block, 0, 0.1f, 1, 0.4f, note, 28, UiPalette.Muted, TextAlignmentOptions.Center);
             UiFactory.Entrance(block, new Vector2(0, -24), 0);
-            var end = UiFactory.Button("EndSession", safe, 0.38f, 0.12f, 0.62f, 0.24f, "END SESSION", false);
+            var pause = UiFactory.Button("Pause", safe, 0.85f, 0.88f, 1, 1, "PAUSE", false);
+
+            var overlay = UiFactory.Rect("PauseOverlay", safe.root, 0, 0, 1, 1);
+            var group = overlay.gameObject.AddComponent<CanvasGroup>();
+            var shade = UiPalette.Void; shade.a = 0.85f;
+            UiFactory.Image(overlay, null, shade).raycastTarget = true;
+            var box = UiFactory.Rect("Panel", overlay, 0.25f, 0.18f, 0.75f, 0.84f);
+            UiFactory.Image(box, UiSprites.Panel, UiPalette.Void);
+            UiFactory.Image(UiFactory.Rect("Outline", box, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
+            UiFactory.Text("Title", overlay, 0.2f, 0.62f, 0.8f, 0.8f, "PAUSED", 72, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
+            var resume = UiFactory.Button("Resume", overlay, 0.36f, 0.42f, 0.64f, 0.55f, "RESUME", true);
+            var end = UiFactory.Button("EndSession", overlay, 0.36f, 0.25f, 0.64f, 0.38f, "END SESSION", false);
             var controller = new GameObject("GameplayShellController").AddComponent<GameplayShellController>();
-            UiFactory.Wire(controller, ("modeLabel", mode), ("endButton", end));
+            UiFactory.Wire(controller, ("modeLabel", mode), ("pauseButton", pause), ("pausePanel", group), ("resumeButton", resume), ("endButton", end));
             SaveScene(id);
         }
 
