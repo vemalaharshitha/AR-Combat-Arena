@@ -65,6 +65,8 @@ Cost: GitHub Free includes 12 USD of build time a month for private repositories
 ### Step 3, B1: install with a free Apple ID
 An unsigned `.ipa` cannot be installed as it is. A tool such as Sideloadly signs it on Windows and installs it by cable.
 - It is **not** an Apple tool and asks for your Apple ID. Decide whether you accept that; a separate Apple ID made for this purpose limits the risk.
+- It needs the web versions of iTunes and iCloud, not the Microsoft Store versions.
+- Windows Smart App Control is on for the development PC and may block the tool. Do not turn it off for this; use Route A on a borrowed Mac or another PC instead.
 - Turn on **Settings > Privacy & Security > Developer Mode**, then trust the account in **Settings > General > VPN & Device Management**.
 - The app stops opening after 7 days, so install it shortly before the demonstration.
 
