@@ -16,6 +16,10 @@ $action = switch ($Step) {
   'Android'    { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.Android' }
   default      { "-runTests -testPlatform $Step -testResults `"$xml`"" }
 }
+if ($Step -eq 'Android') {
+  # Gradle cannot open its local socket under AppData when this runs inside the Claude desktop app.
+  $env:TEMP = $env:TMP = "$root\Logs\Tmp"; New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+}
 $watch = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process $editor -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -projectPath `"$root`" -buildTarget $target -logFile `"$log`" $action"
 $null = $p.Handle  # keeps the exit code readable

@@ -138,6 +138,7 @@ namespace ARCombatArena.EditorTools
             // Optional: Foundry also has to run on Android phones without ARCore.
             var arcore = ARCoreSettings.GetOrCreateSettings();
             arcore.requirement = ARCoreSettings.Requirement.Optional;
+            arcore.depth = ARCoreSettings.Requirement.Optional;
             EditorUtility.SetDirty(arcore);
             ARCoreSettings.currentSettings = arcore;
         }

@@ -52,6 +52,12 @@ None. The app has not been compiled in Xcode, installed on an iPhone or tested w
 | Problem | Fix |
 | --- | --- |
 | The scene title showed through the pause menu text | Solid panel behind the pause menu |
+| Gradle: "Unable to establish loopback connection" | Java cannot open its local socket under AppData when run inside the Claude desktop app; `Tools/unity.ps1` uses a TEMP folder in `Logs/` for Android |
+
+### Known issues
+- The APK has not been installed or run on an Android phone.
+- The APK manifest still lists the ARCore depth feature although the setting is optional. This does not affect direct installation; check it before any Play Store release.
+- A build that is interrupted leaves `Assets/Resources/PerformanceTestRun*`, `Assets/XR/Temp` and `preloadedAssets` changes behind. Do not commit them.
 
 ### Automated results
 | Check | Result |
@@ -59,8 +65,9 @@ None. The app has not been compiled in Xcode, installed on an iPhone or tested w
 | EditMode tests | 35 of 35 passed |
 | PlayMode tests | 8 of 8 passed |
 | Screen layout | Main menu, mode select, AR, pause and results rendered at 2796x1290 with the iPhone 14 Pro Max safe area; nothing cut off |
-| Android APK | Not built yet: the first attempt was interrupted by an app restart before it finished |
-| Windows build and iOS export | Not repeated since these additions |
+| Android APK | Succeeded: `Builds/Android/ARCombatArena.apk`, 36 MB, ARM64, debug-signed, `libUnityARCore.so` included. Unity counts 4 errors, all from bad sample images in the ARCore package's own tests; any other error fails the build |
+| Windows build | Succeeded, 0 errors, 2 warnings, 98 MB. Launched without a display for 12 seconds; no errors in its log |
+| iOS export | Not repeated since these additions |
 
 ### Next
 Phase 2, AR foundation: AR camera, plane detection, raycasting, placement reticle, anchoring and tracking management. Waiting for approval.

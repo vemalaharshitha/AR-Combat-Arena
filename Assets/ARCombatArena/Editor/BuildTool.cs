@@ -30,14 +30,15 @@ namespace ARCombatArena.EditorTools
         {
             const string output = "Builds/Android/ARCombatArena.apk";
             EditorUserBuildSettings.buildAppBundle = false;
-            Build(BuildTarget.Android, output);
+            // The ARCore package logs these for unusable images in its own test folder. They do not affect the APK.
+            Build(BuildTarget.Android, output, message => message.StartsWith("Unable to score image: "));
             using (var apk = ZipFile.OpenRead(output))
                 if (!apk.Entries.Any(e => e.FullName == "lib/arm64-v8a/libUnityARCore.so"))
                     throw new BuildFailedException("The APK does not contain libUnityARCore.so.");
             Debug.Log("[Build] ARCore native library is included.");
         }
 
-        private static void Build(BuildTarget target, string output)
+        private static void Build(BuildTarget target, string output, System.Func<string, bool> harmless = null)
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -49,7 +50,9 @@ namespace ARCombatArena.EditorTools
             var summary = report.summary;
             Debug.Log($"[Build] {target}: {summary.result}, errors {summary.totalErrors}, warnings {summary.totalWarnings}, {summary.totalSize / 1048576} MB");
             // A failing post-process step still reports Succeeded, so errors are checked as well.
-            if (summary.result != BuildResult.Succeeded || summary.totalErrors > 0) throw new BuildFailedException($"{target} build failed.");
+            int ignored = harmless == null ? 0 : report.steps.SelectMany(s => s.messages).Count(m => m.type == LogType.Error && harmless(m.content));
+            if (ignored > 0) Debug.Log($"[Build] {ignored} of those errors are known and harmless.");
+            if (summary.result != BuildResult.Succeeded || summary.totalErrors > ignored) throw new BuildFailedException($"{target} build failed.");
         }
     }
 }
