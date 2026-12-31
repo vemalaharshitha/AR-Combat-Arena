@@ -146,3 +146,4 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - The user installed the APK on an Android phone and reported that the live camera, floor detection, placement, robots, shooting, tracking recovery and a whole Professor Demo match work. Details: [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).
 - This is the user's report. Phone model, Android version, drift and frame rate are not recorded yet.
 - **Not done:** any test on the iPhone.
+- Round 2 on the same Android phone was reported as passed, without details. A demo script was added: [DEMO_SCRIPT.md](DEMO_SCRIPT.md).

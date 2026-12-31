@@ -74,7 +74,7 @@ Record for every run: device, OS version, commit hash, date, room, lighting.
 
 | Device | OS | Build | Passed | Failed items |
 |---|---|---|---|---|
-| Android phone, model not given yet | not given yet | APK `bb2554bd` | Round 1, 7 of 7 | None reported |
+| Android phone, model not given yet | not given yet | APK `bb2554bd` | Round 1, 7 of 7; round 2, 8 of 8 | None reported |
 
 ### Round 1, Android, 2026-12-31
 Reported by the user after playing on the phone. No measurements, screenshots or logs were collected.
@@ -85,5 +85,16 @@ Reported by the user after playing on the phone. No measurements, screenshots or
 5. Shots go where the crosshair points.
 6. After covering the camera, tracking recovers and the fight continues.
 7. Professor Demo was played to the end and showed a score.
+
+### Round 2, Android, 2026-12-31
+Reported by the user as passed, without further details.
+1. Switching to another app and back pauses the game.
+2. SCAN AGAIN appears and works after a long tracking loss.
+3. Standing still leads to GAME OVER with score and wave.
+4. Professor Demo runs three times in a row.
+5. MOVE ARENA works.
+6. Aiming at a table: no details given.
+7. Robots avoid scanned furniture.
+8. Full Survival: result, heat and any slowdown not given.
 
 The boxes above stay open where an item asks for a measurement or was not part of this round. Nothing has been tested on the iPhone.

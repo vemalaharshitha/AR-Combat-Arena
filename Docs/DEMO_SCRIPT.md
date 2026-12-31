@@ -1,0 +1,60 @@
+# Demo script: AR Combat Arena
+
+About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor and good light.
+
+## The day before
+- [ ] Play Professor Demo once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.
+- [ ] Record the screen during one good match. This is your backup video.
+- [ ] Check that `Builds\Windows\ARCombatArena.exe` starts on the laptop.
+- [ ] Do not change the app after this test.
+
+## Ten minutes before
+- [ ] Charge the phone above 50%, turn the sound up and turn on Do Not Disturb.
+- [ ] Clear the floor. Open the game once and check that the camera picture appears.
+- [ ] Go back to the main menu.
+
+## The demo
+
+| Time | Do | Say |
+| --- | --- | --- |
+| 0:00 | Show the main menu | "This is AR Combat Arena, a mobile game built in Unity. It turns the room we are standing in into a battle arena." |
+| 0:30 | Start Solo Survival in Real-World AR and scan the floor slowly | "The phone is finding the real floor with its camera and motion sensors. The grid shows what it has detected." |
+| 1:00 | Aim at a wall, then at the floor | "Orange means the game refuses this spot. Cyan means there is a flat floor and enough space." |
+| 1:20 | Tap **PLACE ARENA** and walk a few steps around the ring | "The arena is anchored to the room, so it stays in place when I move." |
+| 1:45 | Choose **Professor Demo** and fight | "I aim by pointing the phone and dodge by actually moving. Chasers attack up close, Shooters fire from a distance." |
+| 2:45 | The Warden appears in wave 3 | "The last wave brings the boss, the Warden. It glows and sounds a warning before it attacks." |
+| 3:15 | Show the results screen | "The game shows my score, wave, robots destroyed and time." |
+| 3:30 | Offer the phone to mam | "Would you like to try? Hold FIRE, and please watch your step." |
+
+**Best moment to show:** place the arena, then walk around it. It proves that this is real AR and not a picture on top of the camera.
+
+## If something goes wrong
+
+| Problem | Do this |
+| --- | --- |
+| Floor not found | Move the phone slowly from side to side. Turn on more light, or put a patterned mat or some newspaper on the floor |
+| TRACKING LOST | Point back at the arena and hold still. If needed, tap SCAN AGAIN |
+| The app closes or freezes | Open it again. Meanwhile say: "Let me restart it", and play the backup video if it happens twice |
+| No space or bad light | Use the laptop version with the simulated room, and say that it is simulated |
+| You lose the match | Fine. Show GAME OVER, the score, and start again |
+
+## Questions mam may ask
+
+**How does it know where the floor is?** ARCore follows points in the camera picture and combines them with the motion sensors. From that it works out the phone's position and finds flat surfaces. Unity's AR Foundation passes them to the game.
+
+**Which technologies did you use?** Unity 6, C#, Universal Render Pipeline and AR Foundation, with ARCore on Android and ARKit prepared for iPhone.
+
+**How do robots avoid furniture?** The game treats detected surfaces as obstacles. Furniture that was not scanned is not avoided, so scanning matters.
+
+**How was it tested?** 78 automated tests, complete matches played by a simulated player, and two rounds of checks on a real Android phone.
+
+**Does it work on iPhone?** The iPhone version compiles with Apple's Xcode, but it has not been signed, installed or tested on an iPhone yet.
+
+**What is not finished?** Only Solo Survival is playable. The virtual Foundry world, missions and multiplayer are planned.
+
+**Did you use AI or other help?** Answer honestly, and follow your college's rules. For example: "Yes. I used an AI coding assistant for the implementation. I set the goals, made the decisions and tested it on the phone." Say only what is true for you, and mention it yourself if your course requires that.
+
+## Do not claim
+- That it works on iPhone.
+- That multiplayer, missions or the Foundry are playable.
+- An exact frame rate. It has not been measured.

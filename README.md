@@ -8,6 +8,7 @@ Unity 6.3 LTS (`6000.3.26f1`), C#, URP, AR Foundation with ARKit and ARCore. Mai
 Current state and test results: [Docs/DEVELOPMENT_LOG.md](Docs/DEVELOPMENT_LOG.md).
 Getting it onto an iPhone: [Docs/IOS_DEPLOYMENT.md](Docs/IOS_DEPLOYMENT.md).
 Testing on a phone: [Docs/DEVICE_TEST_CHECKLIST.md](Docs/DEVICE_TEST_CHECKLIST.md).
+Showing it to someone: [Docs/DEMO_SCRIPT.md](Docs/DEMO_SCRIPT.md).
 
 **Playable now:** Solo Survival in Real-World AR. Scan the floor, place the arena, then choose Professor Demo (3 waves) or Full Survival (10 waves). Both end with the Warden, a boss. Foundry and the other modes come in later phases.
 
