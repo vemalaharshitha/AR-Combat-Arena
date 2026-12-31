@@ -1,0 +1,9 @@
+{
+  "name": "ARCombatArena.Tests.PlayMode",
+  "rootNamespace": "ARCombatArena.Tests",
+  "references": ["ARCombatArena.Core", "ARCombatArena.UI", "UnityEngine.UI", "Unity.TextMeshPro", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,0 +1,77 @@
+using System;
+using System.IO;
+using System.Linq;
+using ARCombatArena.Core;
+using ARCombatArena.EditorTools;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace ARCombatArena.Tests
+{
+    public sealed class ProjectSetupTests
+    {
+        [Test] public void Catalog_HasEveryModeOnce_AndOnlySoloIsSelectable()
+        {
+            var modes = AssetDatabase.LoadAssetAtPath<GameObject>(FoundationBuilder.GameRootPath).GetComponent<GameRoot>().Modes.Modes;
+            CollectionAssert.AreEquivalent(Enum.GetValues(typeof(GameModeId)), modes.Select(m => m.Id).ToArray());
+            foreach (var mode in modes)
+            {
+                Assert.IsNotEmpty(mode.DisplayName);
+                Assert.IsNotEmpty(mode.Description);
+                Assert.AreEqual(!mode.IsMultiplayer, mode.IsSelectable, mode.DisplayName);
+            }
+        }
+
+        [Test] public void BuildSettings_ListEveryScene_StartingWithBoot()
+        {
+            var expected = Enum.GetValues(typeof(SceneId)).Cast<SceneId>().Select(FoundationBuilder.ScenePath).ToArray();
+            CollectionAssert.AreEqual(expected, EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray());
+            foreach (var path in expected) Assert.IsTrue(File.Exists(path), path);
+        }
+
+        [Test] public void Scenes_HaveNoMissingScriptsOrReferences([Values] SceneId id)
+        {
+            var scene = EditorSceneManager.OpenScene(FoundationBuilder.ScenePath(id));
+            var behaviours = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MonoBehaviour>(true)).ToArray();
+            Assert.IsNotEmpty(behaviours);
+            foreach (var behaviour in behaviours)
+            {
+                Assert.IsNotNull(behaviour, "Missing script in " + id);
+                if (behaviour.GetType().Namespace?.StartsWith("ARCombatArena") != true) continue;
+                var property = new SerializedObject(behaviour).GetIterator();
+                while (property.NextVisible(true))
+                    if (property.propertyType == SerializedPropertyType.ObjectReference)
+                        Assert.IsNotNull(property.objectReferenceValue, $"{id}: {behaviour.name}.{property.propertyPath}");
+            }
+        }
+
+        [Test] public void Rendering_UsesUrpAtEveryQualityLevel()
+        {
+            Assert.IsInstanceOf<UniversalRenderPipelineAsset>(GraphicsSettings.defaultRenderPipeline);
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+                Assert.IsInstanceOf<UniversalRenderPipelineAsset>(QualitySettings.GetRenderPipelineAssetAt(i), QualitySettings.names[i]);
+        }
+
+        [Test] public void IOS_IsConfiguredForLandscapeARKit()
+        {
+            Assert.IsTrue(XRPackageMetadataStore.IsLoaderAssigned("UnityEngine.XR.ARKit.ARKitLoader", BuildTargetGroup.iOS));
+            var manager = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.iOS).Manager;
+            Assert.IsTrue(manager.automaticLoading && manager.automaticRunning, "XR must start with the app");
+            CollectionAssert.Contains(PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.iOS).Split(';'), ProjectConfigurator.ArKitDefine);
+            Assert.AreEqual(ScriptingImplementation.IL2CPP, PlayerSettings.GetScriptingBackend(NamedBuildTarget.iOS));
+            Assert.AreEqual(1, PlayerSettings.GetArchitecture(NamedBuildTarget.iOS));
+            CollectionAssert.AreEqual(new[] { GraphicsDeviceType.Metal }, PlayerSettings.GetGraphicsAPIs(BuildTarget.iOS));
+            Assert.IsNotEmpty(PlayerSettings.iOS.cameraUsageDescription);
+            Assert.AreEqual(UIOrientation.AutoRotation, PlayerSettings.defaultInterfaceOrientation);
+            Assert.IsTrue(PlayerSettings.allowedAutorotateToLandscapeLeft && PlayerSettings.allowedAutorotateToLandscapeRight);
+            Assert.IsFalse(PlayerSettings.allowedAutorotateToPortrait || PlayerSettings.allowedAutorotateToPortraitUpsideDown);
+        }
+    }
+}

@@ -1,0 +1,50 @@
+using System;
+using ARCombatArena.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ARCombatArena.UI
+{
+    public sealed class ResultsController : MonoBehaviour
+    {
+        [SerializeField] private TMP_Text heading;
+        [SerializeField] private TMP_Text modeValue;
+        [SerializeField] private TMP_Text experienceValue;
+        [SerializeField] private TMP_Text timeValue;
+        [SerializeField] private Button replayButton;
+        [SerializeField] private Button menuButton;
+
+        public Button ReplayButton => replayButton;
+        public Button MenuButton => menuButton;
+
+        private void Start()
+        {
+            var root = GameRoot.Instance;
+            if (root == null) return;
+            var session = root.Session;
+            menuButton.onClick.AddListener(() => root.Scenes.TryGo(SceneId.MainMenu));
+            replayButton.interactable = session != null;
+            if (session == null) return;
+
+            heading.text = Heading(session.Outcome);
+            modeValue.text = session.Mode.DisplayName;
+            experienceValue.text = session.Experience == CombatExperience.RealWorldAR ? "Real-World AR" : "Foundry";
+            timeValue.text = FormatTime(session.DurationSeconds);
+            replayButton.onClick.AddListener(() => root.StartSession(session.Mode.Id, session.Experience));
+        }
+
+        public static string FormatTime(double seconds)
+        {
+            var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            return $"{(int)time.TotalMinutes:00}:{time.Seconds:00}";
+        }
+
+        private static string Heading(SessionOutcome outcome) => outcome switch
+        {
+            SessionOutcome.Completed => "MISSION COMPLETE",
+            SessionOutcome.Defeated => "MISSION FAILED",
+            _ => "SESSION ENDED"
+        };
+    }
+}

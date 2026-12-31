@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1665887a858107548abc7d823b4a057d, type: 3}
+  m_Name: GameModeCatalog
+  m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeCatalog
+  modes:
+  - {fileID: 11400000, guid: cb2bd97ffd8558345878a9c7c3291463, type: 2}
+  - {fileID: 11400000, guid: e6d40964cd759bd498584e672c44baf3, type: 2}
+  - {fileID: 11400000, guid: e5aafa08040940a42837f62bf9a3648f, type: 2}
+  - {fileID: 11400000, guid: 24f367f9ef3c6804cb12cac6a19a58fb, type: 2}
+  - {fileID: 11400000, guid: b6bbcf3eacef689439f50e2bee651e4e, type: 2}
+  - {fileID: 11400000, guid: fc34e931392104c46b9e5985e8fae7e9, type: 2}
+  - {fileID: 11400000, guid: a1ea265fe9f69c24bbaeebce72827911, type: 2}

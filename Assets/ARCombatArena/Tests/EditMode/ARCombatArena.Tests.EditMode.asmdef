@@ -1,0 +1,11 @@
+{
+  "name": "ARCombatArena.Tests.EditMode",
+  "rootNamespace": "ARCombatArena.Tests",
+  "references": ["ARCombatArena.Core", "ARCombatArena.UI", "ARCombatArena.Editor", "UnityEngine.UI", "Unity.TextMeshPro", "UnityEngine.TestRunner", "UnityEditor.TestRunner",
+    "Unity.RenderPipelines.Universal.Runtime", "Unity.XR.Management", "Unity.XR.Management.Editor"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

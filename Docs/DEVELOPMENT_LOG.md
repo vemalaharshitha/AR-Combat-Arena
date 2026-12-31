@@ -1,0 +1,44 @@
+# Development log
+
+Results are recorded only for checks that were actually run. "Automated" means Unity on Windows; nothing here is evidence of behaviour on an iPhone.
+
+## Phase 1: Project foundation (2026-12-31)
+
+### Implemented
+- New Unity 6.3 LTS project (`6000.3.26f1`) with URP, Input System, TextMeshPro, AR Foundation and ARKit. No code or assets from earlier prototypes.
+- Five scenes: Boot, MainMenu, ARCombat, Foundry, Results, with faded transitions.
+- Seven data-driven game modes. Four solo modes can be selected on either battlefield; three multiplayer modes are locked until Phase 9.
+- Versioned offline save with backup recovery. It stores the last selection, plus profile and settings fields that later phases will use.
+- iOS settings: landscape only, iPhone only, ARM64, IL2CPP, Metal, iOS 16+, camera permission text, ARKit loader.
+- Command-line runner for setup, tests and builds: `Tools/unity.ps1`.
+
+### Not implemented
+- ARCombat and Foundry are navigation shells. There is no AR camera, plane detection, weapon, enemy or level yet.
+- No settings screen, achievements, XP earning, audio, haptics, 3D models, app icon or multiplayer.
+
+### Defects found and fixed
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| Scene generation failed on GameRoot | Opening a new scene unloaded the mode catalog held only by a local variable | Load the catalog after the scene opens |
+| Game started on Practice Arena | PlayMode tests restored the save but left its backup behind | Tests now restore both files |
+| iOS export "succeeded" without ARKit's native library | In batch mode the ARKit package needs `UNITY_XR_ARKIT_LOADER_ENABLED` saved for iOS beforehand | Define saved by setup, tested, and the export now fails if `libUnityARKit.a` is missing |
+| XR would not start with the app | XR manager settings created from script have automatic loading off | Turned on by setup and tested |
+
+### Automated results
+| Check | Result |
+| --- | --- |
+| EditMode tests | 19 of 19 passed |
+| PlayMode tests | 6 of 6 passed |
+| Windows build | Succeeded, 0 errors, 2 warnings, 98 MB. Launched twice; reached the main menu with a clean log |
+| iOS Xcode export | Succeeded, 0 errors, 1 warning. `libUnityARKit.a` and `ARKit.framework` linked, `arkit` required, camera text present, landscape only |
+| Sensitive files | None found in the repository or the export; signing team and profiles are empty |
+| Screen layout | All five screens rendered at 2796x1290 with the iPhone 14 Pro Max safe area; nothing cut off |
+
+The first iOS export from a deep scratch folder reported 1 error from the Windows path limit. The build tool now treats any error as a failure, and the final export was made from the real project folder.
+Android is not configured in this phase, so there is no APK.
+
+### Physical-device results
+None. The app has not been compiled in Xcode, installed on an iPhone or tested with a real camera.
+
+### Next
+Phase 2, AR foundation: AR camera, plane detection, raycasting, placement reticle, anchoring and tracking management. Waiting for approval.
