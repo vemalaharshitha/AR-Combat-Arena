@@ -9,7 +9,7 @@ Date: 2026-12-31. Code: commit `3668452`. Unity 6000.3.26f1 on Windows 11.
 
 | Check | Result |
 | --- | --- |
-| EditMode tests (rules) | 54 of 54 passed |
+| EditMode tests (rules) | 55 of 55 passed |
 | PlayMode tests (real scenes) | 23 of 23 passed |
 | Windows build | Succeeded, 0 errors, 0 warnings, 101 MB. Started with graphics; ran for 20 s with a clean log |
 | Android APK | Succeeded: `Builds/Android/ARCombatArena.apk`, 36 MB, ARM64, debug-signed, ARCore library, camera and vibration permission included. Unity counts 4 errors, all from sample images inside the ARCore package; any other error fails the build. Not installed on a phone |

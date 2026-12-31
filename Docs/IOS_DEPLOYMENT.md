@@ -3,7 +3,7 @@
 Windows can export the Xcode project. It cannot compile, sign or install an iOS app.
 
 1. Export on Windows: `powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Step iOS`. Output: `Builds/iOS`.
-2. Move `Builds/iOS` to a Mac with a current Xcode, or use a cloud build service that provides macOS.
+2. Move `Builds/iOS` to a Mac with Xcode 26 or newer, or use the prepared cloud build in `Docs/IOS_SIGNING_AND_CLOUD.md`.
 3. Open `Unity-iPhone.xcodeproj`. Under **Signing & Capabilities** choose your Apple team. Change the bundle identifier if `com.arcombatarena.game` is unavailable.
 4. Connect the iPhone, enable **Settings > Privacy & Security > Developer Mode**, trust the computer, then press Run.
 

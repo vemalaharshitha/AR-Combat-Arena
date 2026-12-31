@@ -54,6 +54,10 @@ namespace ARCombatArena.EditorTools
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;
             PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
             PlayerSettings.iOS.buildNumber = "1";
+            // TestFlight refuses an app without the 1024-pixel store icon.
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ARCombatArena/Art/Icon/AppIcon.png");
+            foreach (var kind in new[] { IconKind.Application, IconKind.Store })
+                PlayerSettings.SetIcons(NamedBuildTarget.iOS, PlayerSettings.GetIconSizes(NamedBuildTarget.iOS, kind).Select(_ => icon).ToArray(), kind);
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
             PlayerSettings.iOS.cameraUsageDescription = "The camera shows your surroundings so enemies can appear in the room around you.";
             // The first edge swipe reaches the game instead of closing it mid-fight.

@@ -128,3 +128,10 @@ Tests, matches played, builds and pictures: [TESTING_REPORT.md](TESTING_REPORT.m
 
 ### Physical-device results
 None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and an Apple signing team; see [IOS_SIGNING_AND_CLOUD.md](IOS_SIGNING_AND_CLOUD.md).
+
+## 2026-12-31: cloud Mac route prepared
+- `.github/workflows/ios.yml` compiles the exported Xcode project on GitHub's macOS 26 machine. It produces an unsigned `.ipa`, or signs and uploads to TestFlight with secrets that only the account owner holds.
+- `Tools/pack_ios.ps1` packs the export without debug data and refuses to pack signing files. Result: `Builds/ios-export.zip`, 247 MB.
+- The iOS export had no 1024-pixel store icon, which TestFlight requires. An app icon was added and is covered by a test.
+- Checked: EditMode 55 of 55, PlayMode 23 of 23, iOS export with 0 errors. Its 8 warnings come from Unity's own shaders. The workflow's syntax is valid and the zip is intact.
+- **Not done:** the workflow has not run, so the app has not been compiled by Xcode, signed or installed.

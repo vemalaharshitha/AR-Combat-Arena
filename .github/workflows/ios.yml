@@ -1,0 +1,129 @@
+# Compiles the Xcode project that Unity exported on Windows. No Unity licence is needed here.
+# Guide: Docs/IOS_SIGNING_AND_CLOUD.md
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release that holds ios-export.zip
+        required: true
+        default: ios-export
+      goal:
+        description: "unsigned = compile check and unsigned .ipa; testflight = sign and upload (paid Apple account)"
+        type: choice
+        options: [unsigned, testflight]
+        default: unsigned
+
+permissions:
+  contents: read
+
+concurrency: ios
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      TAG: ${{ inputs.release_tag }}
+      GOAL: ${{ inputs.goal }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      # Fails in seconds instead of after a long, paid build.
+      - name: Check signing secrets
+        if: inputs.goal == 'testflight'
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in KEY_ID ISSUER_ID TEAM_ID KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::A secret is missing for $name"; exit 1; fi
+          done
+          case "$KEY_P8" in *"BEGIN PRIVATE KEY"*) ;; *) echo "::error::ASC_KEY_P8 must hold the whole .p8 file, including the BEGIN and END lines"; exit 1;; esac
+
+      - name: Get the export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern ios-export.zip
+          mkdir export
+          unzip -q ios-export.zip -d export
+          rm ios-export.zip
+          test -f export/Unity-iPhone.xcodeproj/project.pbxproj
+          find export -name "*.sh" -exec chmod +x {} +
+          # Apple refuses two uploads with the same build number.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" export/Info.plist
+          xcodebuild -version
+
+      # Signing happens afterwards, so compile errors never get mixed up with signing errors.
+      - name: Compile
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project export/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/ARCombatArena.xcarchive \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee xcodebuild.log | grep -E "error:|\*\* ARCHIVE|^ld: |Undefined symbol" || true
+          test -d build/ARCombatArena.xcarchive/Products/Applications/ARCombatArena.app
+
+      - name: Check the app
+        run: |
+          app=build/ARCombatArena.xcarchive/Products/Applications/ARCombatArena.app
+          lipo -archs "$app/ARCombatArena"
+          /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist"
+          otool -L "$app/Frameworks/UnityFramework.framework/UnityFramework" | grep ARKit
+          du -sh "$app"
+
+      - name: Package unsigned .ipa
+        if: inputs.goal == 'unsigned'
+        run: |
+          mkdir Payload
+          cp -R build/ARCombatArena.xcarchive/Products/Applications/ARCombatArena.app Payload/
+          zip -qry ARCombatArena-unsigned.ipa Payload
+
+      - name: Save unsigned .ipa
+        if: inputs.goal == 'unsigned'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ARCombatArena-unsigned
+          path: ARCombatArena-unsigned.ipa
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Sign and upload to TestFlight
+        if: inputs.goal == 'testflight'
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          keys="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$keys"
+          key="$keys/AuthKey_$KEY_ID.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$KEY_P8" > "$key")
+          cat > options.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          plutil -lint options.plist
+          xcodebuild -exportArchive -archivePath build/ARCombatArena.xcarchive \
+            -exportOptionsPlist options.plist -exportPath signed -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          xcrun altool --upload-app -f signed/*.ipa -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+
+      - name: Save the build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          retention-days: 3
+          if-no-files-found: ignore

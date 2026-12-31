@@ -84,5 +84,15 @@ namespace ARCombatArena.Tests
             Assert.IsTrue(PlayerSettings.allowedAutorotateToLandscapeLeft && PlayerSettings.allowedAutorotateToLandscapeRight);
             Assert.IsFalse(PlayerSettings.allowedAutorotateToPortrait || PlayerSettings.allowedAutorotateToPortraitUpsideDown);
         }
+
+        [Test] public void IOS_HasEveryIcon_IncludingTheStoreIcon()
+        {
+            foreach (var kind in new[] { IconKind.Application, IconKind.Store })
+            {
+                var icons = PlayerSettings.GetIcons(NamedBuildTarget.iOS, kind);
+                Assert.IsNotEmpty(icons, kind.ToString());
+                CollectionAssert.AllItemsAreNotNull(icons, kind.ToString());
+            }
+        }
     }
 }

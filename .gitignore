@@ -18,5 +18,7 @@
 Thumbs.db
 # Signing material must never be committed
 *.p12
+*.p8
+*.cer
 *.mobileprovision
 *.keystore

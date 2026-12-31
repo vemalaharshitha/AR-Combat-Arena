@@ -17,7 +17,7 @@ Checked on 2026-12-31. Both routes start from the same exported Xcode project, `
 | Install on your own iPhone from Xcode | Yes | Yes |
 | Profile lifetime | 7 days, then install again | Longer (reported as one year) |
 | TestFlight and App Store | No | Yes |
-| Signing files for cloud services | Not practical | Yes |
+| Signing inside the cloud build | No | Yes |
 
 ARKit and the camera need no special entitlement, so a free Apple ID should be enough for a demonstration from a Mac.
 
@@ -32,47 +32,83 @@ ARKit and the camera need no special entitlement, so a free Apple ID should be e
 
 With a free Apple ID, install within 7 days of the demonstration.
 
-## Route B: cloud Mac
-| Service | Fits when | Watch for |
+## Route B: cloud Mac (chosen on 2026-12-31)
+GitHub's `macos-26` machine compiles the Xcode project that Windows exports. Its default Xcode is 26.6, and no Unity licence is needed there.
+Prepared: `.github/workflows/ios.yml` (the build steps) and `Tools/pack_ios.ps1` (packs the export).
+**The workflow has not run yet.** On Windows only its syntax could be checked.
+
+| | B1: unsigned build | B2: TestFlight |
 | --- | --- | --- |
-| GitHub Actions, `macos-26` runner | You want to compile the exported Xcode project. No Unity licence needed on the runner | macOS minutes cost more than Linux; check your allowance. GitHub refuses single files over 100 MB and `libiPhone-lib.a` is about 230 MB, so upload the export as a release asset, not as committed files |
-| Unity Build Automation | You want Unity to build and sign from the repository | Needs the paid Apple program, a `.p12` certificate and a provisioning profile |
-| Codemagic | You want signing and TestFlight upload in one service | Its Unity guide asks for a paid Unity licence; building the exported Xcode project may avoid that (untested) |
+| Apple account | Free Apple ID | Paid Apple Developer Program |
+| Workflow goal | `unsigned` | `testflight` |
+| Result | `ARCombatArena-unsigned.ipa`, which you sign on your own PC | A build in the TestFlight app |
+| Works for | 7 days, then install again | 90 days |
+| Watch for | Needs a third-party signing tool, see below | The first setup has the most steps |
 
-### Step 1: compile check, no Apple account needed
-This finds compile and link errors early. It does **not** produce an installable app. Run it in the export folder on the cloud Mac (untested template):
+Run B1 first in both cases. It proves that the app compiles, and it needs no Apple account.
 
-```bash
-chmod +x *.sh
-xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-  -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
-```
+### Step 1: put the build on GitHub (you)
+Only two files leave your PC. The game's source code and Git history stay here.
+1. Create a **private** repository on GitHub, for example `arcombatarena-ios`, and let it add a README.
+2. **Add file > Create new file**, name it `.github/workflows/ios.yml`, paste the content of that file from this project, and commit.
+3. **Releases > Create a new release**, tag `ios-export`, attach `Builds/ios-export.zip`, publish. A release file must be under 2 GB.
 
-### Step 2: signed build
-1. Join the Apple Developer Program.
-2. Register the bundle ID and the iPhone's UDID, then create a certificate and a provisioning profile.
-3. Store them only in the service's encrypted secrets, never in this repository.
-4. Archive and export a signed `.ipa`, or upload it to TestFlight.
+After a new export, run `Tools/pack_ios.ps1` again and replace the file in that release.
 
-TestFlight is the best fit for a download link. External testers need Apple's beta review first, so allow several days.
+### Step 2: compile (you press the button)
+1. **Actions > iOS > Run workflow**, keep the goal `unsigned`.
+2. If it succeeds, download `ARCombatArena-unsigned` at the bottom of the run page. It is kept for 3 days.
+3. If it fails, download `xcodebuild-log` from the same place.
 
-## Early device test of the menu-only build
+Cost: GitHub Free includes 12 USD of build time a month for private repositories. The Mac costs 0.062 USD a minute, so that is about 190 minutes. How long one build takes is not known yet; the workflow stops itself after 90 minutes.
+
+### Step 3, B1: install with a free Apple ID
+An unsigned `.ipa` cannot be installed as it is. A tool such as Sideloadly signs it on Windows and installs it by cable.
+- It is **not** an Apple tool and asks for your Apple ID. Decide whether you accept that; a separate Apple ID made for this purpose limits the risk.
+- Turn on **Settings > Privacy & Security > Developer Mode**, then trust the account in **Settings > General > VPN & Device Management**.
+- The app stops opening after 7 days, so install it shortly before the demonstration.
+
+To use only Apple's tools with a free Apple ID, use Route A on a borrowed Mac.
+
+### Step 3, B2: TestFlight with the paid account
+1. Join the Apple Developer Program (99 USD a year). Approval can take time, so start early.
+2. In the developer portal, register the App ID `com.arcombatarena.game`. If it is taken, choose another and change `BundleId` in `ProjectConfigurator.cs` before exporting again.
+3. In App Store Connect, create the app with that bundle ID.
+4. In **Users and Access > Integrations**, create an App Store Connect API key with the **Admin** role. Lower roles are reported to fail when Apple manages the certificate. The `.p8` file can be downloaded only once.
+5. In the GitHub repository, open **Settings > Secrets and variables > Actions** and add:
+
+| Secret | Value |
+| --- | --- |
+| `ASC_KEY_ID` | Key ID of the API key |
+| `ASC_ISSUER_ID` | Issuer ID shown above the list of keys |
+| `ASC_KEY_P8` | Whole text of the `.p8` file |
+| `APPLE_TEAM_ID` | Team ID from the membership page |
+
+6. Run the workflow with the goal `testflight`. Xcode creates the certificate and profile itself.
+7. When Apple has processed the build, answer its encryption question, add yourself as an internal tester and install through the TestFlight app. Internal testers need no beta review; external testers do.
+
+An Admin key gives full access to your Apple developer account. Never paste it into a chat, a commit or a document, and revoke it when the project ends.
+
+## State
 | Check | State |
 | --- | --- |
-| Xcode project exported with 0 errors | Done (commit `7ba7259`) |
+| Xcode project exported with 0 errors | Done |
 | ARKit library, `ARKit.framework` and Metal linked | Done |
 | Camera text, landscape only, iOS 16+, ARM64 | Done |
+| App icon, including the 1024-pixel store icon | Done |
 | No signing data in the export | Done |
 | Compiled by Xcode 26 or newer | **Not done** |
 | Signed with an Apple account | **Not done** |
-| Installed and launched on the iPhone | **Not done** |
-
-Verdict: ready to hand to Xcode, not yet installable. An early test is worthwhile because it proves signing, launch, touch and the safe area before AR is added. It cannot test AR.
+| Installed and played on the iPhone | **Not done** |
 
 ## Sources
 - [Xcode system requirements](https://developer.apple.com/xcode/system-requirements)
 - [Apple membership comparison](https://developer.apple.com/support/compare-memberships)
 - [GitHub macOS 26 runners](https://github.blog/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/)
-- [Unity Build Automation: sign an iOS application](https://docs.unity.com/en-us/build-automation/sign-build-artifacts/sign-an-ios-application)
-- [Codemagic: building a Unity app](https://docs.codemagic.io/yaml-quick-start/building-a-unity-app/)
+- [macOS 26 runner contents](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md)
+- [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and [runner prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)
+- [GitHub release file limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+- [TestFlight overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/overview-of-testflight/)
+- [Admin role for cloud signing, forum report](https://developer.apple.com/forums/thread/698117)
+- [Sideloadly FAQ](https://sideloadly.io/faq)
 - ARKit plug-in 6.3.5 `CHANGELOG.md` (Xcode 26 requirement)
