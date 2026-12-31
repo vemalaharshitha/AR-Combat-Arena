@@ -1,6 +1,6 @@
 # Phase 2 plan: AR foundation
 
-Status: proposed. Nothing here is implemented.
+Status: approved by the project owner on 2026-12-31. Nothing here is implemented yet.
 
 ## Goal
 In the ARCombat scene the player sees the live camera, scans the room, places the arena on a real surface, and can recover if tracking is lost. Weapons and enemies follow in Phases 3 and 4.
@@ -46,4 +46,4 @@ Session and camera, then surfaces, reticle, anchoring, tracking recovery, HUD. T
 
 ## Starts after
 1. The Android/ARCore work is integrated and the final regression passes.
-2. The project owner approves this plan.
+2. The project owner approves this plan (done).
