@@ -5,113 +5,123 @@ using UnityEngine.UI;
 
 namespace ARCombatArena.UI
 {
-    /// <summary>Main menu: play, and the player's offline profile and settings.</summary>
+    /// <summary>The start page: play, the operator's card, and the panels behind the bar at the bottom.</summary>
     public sealed class MainMenuController : MonoBehaviour
     {
-        [SerializeField] private Button playButton;
         [SerializeField] private CanvasGroup front;
-        [Header("Profile")]
-        [SerializeField] private Button profileButton;
-        [SerializeField] private Button profileChip;
-        [SerializeField] private TMP_Text chipName;
-        [SerializeField] private TMP_Text chipXp;
-        [SerializeField] private UiPanel profilePanel;
-        [SerializeField] private Button profileClose;
-        [SerializeField] private TMP_InputField nameInput;
-        [SerializeField] private TMP_Text xpValue;
-        [SerializeField] private TMP_Text bestValue;
-        [SerializeField] private TMP_Text sessionsValue;
-        [SerializeField] private TMP_Text timeValue;
-        [Header("Settings")]
-        [SerializeField] private Button settingsButton;
-        [SerializeField] private UiPanel settingsPanel;
-        [SerializeField] private Button settingsClose;
-        [SerializeField] private Slider masterVolume;
-        [SerializeField] private Slider effectsVolume;
-        [SerializeField] private Toggle vibration;
-
-        [SerializeField] private TMP_Text vibrationState;
-        [Header("Loadout")]
+        [SerializeField] private Button playButton;
+        [SerializeField] private TMP_Text nextMission;
+        [Header("Operator card")]
+        [SerializeField] private Button operatorCard;
+        [SerializeField] private TMP_Text operatorName;
+        [SerializeField] private TMP_Text operatorRank;
+        [SerializeField] private TMP_Text operatorLevel;
+        [SerializeField] private TMP_Text operatorXp;
+        [SerializeField] private RectTransform operatorFill;
+        [SerializeField] private TMP_Text operatorCredits;
+        [Header("Bar")]
+        [SerializeField] private Button multiplayerButton;
         [SerializeField] private Button loadoutButton;
-        [SerializeField] private UiPanel loadoutPanel;
-        [SerializeField] private Button loadoutClose;
+        [SerializeField] private Button shopButton;
+        [SerializeField] private Button achievementsButton;
+        [SerializeField] private Button profileButton;
+        [SerializeField] private Button settingsButton;
+        [Header("Panels")]
+        [SerializeField] private LoadoutPage loadout;
+        [SerializeField] private ShopPage shop;
+        [SerializeField] private AchievementsPage achievements;
+        [SerializeField] private ProfilePage profile;
+        [SerializeField] private SettingsPage settings;
+        [Tooltip("The close button of each panel, in the order above.")]
+        [SerializeField] private Button[] closeButtons;
         [SerializeField] private GameObject turnArea;
         [SerializeField] private MenuStage stage;
 
         private GameRoot root;
+        private MenuPage[] pages;
+        private UiPanel[] panels;
 
         public Button PlayButton => playButton;
+        public Button MultiplayerButton => multiplayerButton;
+        public Button LoadoutButton => loadoutButton;
+        public Button ShopButton => shopButton;
+        public Button AchievementsButton => achievementsButton;
         public Button ProfileButton => profileButton;
         public Button SettingsButton => settingsButton;
-        public UiPanel ProfilePanel => profilePanel;
-        public UiPanel SettingsPanel => settingsPanel;
-        public Button LoadoutButton => loadoutButton;
-        public UiPanel LoadoutPanel => loadoutPanel;
-        public Slider EffectsVolume => effectsVolume;
-        public Toggle Vibration => vibration;
+        public LoadoutPage Loadout => loadout;
+        public ShopPage Shop => shop;
+        public AchievementsPage AchievementList => achievements;
+        public ProfilePage ProfileDetails => profile;
+        public SettingsPage Settings => settings;
+        public Button[] CloseButtons => closeButtons;
+        public MenuStage Stage => stage;
+        /// <summary>The open panel, or null.</summary>
+        public MenuPage Page { get; private set; }
 
         private void Start()
         {
             root = GameRoot.Instance;
             if (root == null) { enabled = false; return; }
-            var profile = root.Save.Data.profile;
-            var settings = root.Save.Data.settings;
-            nameInput.characterLimit = PlayerProfile.MaxNameLength;
-            nameInput.SetTextWithoutNotify(profile.displayName);
-            chipName.text = profile.displayName.ToUpperInvariant();
-            chipXp.text = profile.totalXp.ToString("N0") + " XP";
-            xpValue.text = profile.totalXp.ToString("N0");
-            bestValue.text = profile.bestScore.ToString("N0");
-            sessionsValue.text = profile.sessionsPlayed.ToString("N0");
-            timeValue.text = ResultsController.FormatTime(profile.secondsPlayed);
-            nameInput.onEndEdit.AddListener(Rename);
-
-            masterVolume.SetValueWithoutNotify(settings.masterVolume);
-            effectsVolume.SetValueWithoutNotify(settings.sfxVolume);
-            vibration.SetIsOnWithoutNotify(settings.haptics);
-            masterVolume.onValueChanged.AddListener(v => settings.masterVolume = v);
-            effectsVolume.onValueChanged.AddListener(v => settings.sfxVolume = v);
-            vibration.onValueChanged.AddListener(v => { settings.haptics = v; ShowVibration(v); });
-            ShowVibration(settings.haptics);
-
+            pages = new MenuPage[] { loadout, shop, achievements, profile, settings };
+            panels = new UiPanel[pages.Length];
+            var buttons = new[] { loadoutButton, shopButton, achievementsButton, profileButton, settingsButton };
+            for (int i = 0; i < pages.Length; i++)
+            {
+                var page = pages[i];
+                panels[i] = page.GetComponent<UiPanel>();
+                page.Setup(this);
+                buttons[i].onClick.AddListener(() => Show(page));
+                closeButtons[i].onClick.AddListener(() => Show(null));
+            }
+            operatorCard.onClick.AddListener(() => Show(profile));
             playButton.onClick.AddListener(() => root.Game.OpenModeSelect());
-            profileButton.onClick.AddListener(() => Show(profilePanel));
-            profileChip.onClick.AddListener(() => Show(profilePanel));
-            settingsButton.onClick.AddListener(() => Show(settingsPanel));
-            loadoutButton.onClick.AddListener(() => Show(loadoutPanel));
-            loadoutClose.onClick.AddListener(() => Show(null));
+            multiplayerButton.onClick.AddListener(() =>
+            {
+                // Goes straight to the matches.
+                var last = root.Modes.Find(root.Save.Data.lastMode);
+                if (last == null || !last.IsMultiplayer) root.Save.Data.lastMode = GameModeId.Duel1v1;
+                root.Game.OpenModeSelect();
+            });
             turnArea.SetActive(false);
-            profileClose.onClick.AddListener(() => Show(null));
-            settingsClose.onClick.AddListener(() => Show(null));
+            stage.Dress(root.Save.Data.profile.finish);
+            ShowOperator();
+            var save = root.Save.Data;
+            var mode = root.Modes.Find(save.lastMode);
+            nextMission.text = mode == null ? "" : $"{mode.DisplayName.ToUpperInvariant()}  /  {(save.lastExperience == CombatExperience.Foundry ? "FOUNDRY" : "REAL-WORLD AR")}  /  {save.lastDifficulty.ToString().ToUpperInvariant()}";
         }
 
-        private void Show(UiPanel panel)
+        public void ShowOperator()
         {
-            if (panel == null) root.Save.Save();
-            profilePanel.Open(panel == profilePanel);
-            settingsPanel.Open(panel == settingsPanel);
-            loadoutPanel.Open(panel == loadoutPanel);
-            stage.Showcase(panel == loadoutPanel);
-            turnArea.SetActive(panel == loadoutPanel);
-            front.interactable = front.blocksRaycasts = panel == null;
+            var p = root.Save.Data.profile;
+            operatorName.text = p.displayName.ToUpperInvariant();
+            operatorRank.text = Progression.Rank(p.Level);
+            operatorLevel.text = p.Level.ToString();
+            operatorXp.text = $"{p.totalXp:N0} / {Progression.XpFor(p.Level + 1):N0} XP";
+            operatorFill.anchorMax = new Vector2(Progression.Share(p.totalXp), 1f);
+            operatorCredits.text = p.credits.ToString("N0") + " CR";
+        }
+
+        public void OpenLoadout() => Show(loadout);
+
+        public void OpenShop(int item) { Show(shop); shop.Show(item); }
+
+        private void Show(MenuPage page)
+        {
+            if (page == null) { root.Save.Save(); SoundStage.Cue(UiCue.Back); }
+            Page = page;
+            for (int i = 0; i < pages.Length; i++) panels[i].Open(pages[i] == page);
+            bool close = page == loadout || page == shop;
+            if (!close) { stage.Front(); stage.Dress(root.Save.Data.profile.finish); }
+            turnArea.SetActive(close);
+            front.interactable = front.blocksRaycasts = page == null;
+            if (page != null) page.Opened();
         }
 
         private void Update()
         {
-            bool open = profilePanel.IsOpen || settingsPanel.IsOpen || loadoutPanel.IsOpen;
-            front.alpha = Mathf.MoveTowards(front.alpha, open ? 0f : 1f, Time.unscaledDeltaTime * 5f);
+            front.alpha = Mathf.MoveTowards(front.alpha, Page != null ? 0f : 1f, Time.unscaledDeltaTime * 5f);
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (open && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Show(null);
-        }
-
-        private void ShowVibration(bool on) => vibrationState.text = on ? "ON" : "OFF";
-
-        public void Rename(string value)
-        {
-            root.Save.Data.profile.Rename(value);
-            nameInput.SetTextWithoutNotify(root.Save.Data.profile.displayName);
-            chipName.text = root.Save.Data.profile.displayName.ToUpperInvariant();
-            root.Save.Save();
+            if (Page != null && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Show(null);
         }
     }
 }

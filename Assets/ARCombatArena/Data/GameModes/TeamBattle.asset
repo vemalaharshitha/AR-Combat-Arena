@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 5
   displayName: Team Battle
+  tag: Three against three
   description: You and two AI allies against three rivals. Eliminate them or hold
     the zone.
   isMultiplayer: 1

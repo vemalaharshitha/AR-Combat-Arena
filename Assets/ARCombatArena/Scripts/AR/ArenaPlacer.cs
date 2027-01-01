@@ -15,8 +15,8 @@ namespace ARCombatArena.AR
         [SerializeField] private Transform reticle;
         [SerializeField] private Renderer[] reticleParts;
         [SerializeField] private Transform arena;
-        [SerializeField] private Color validColour = new Color(0.18f, 0.9f, 1f);
-        [SerializeField] private Color invalidColour = new Color(1f, 0.57f, 0.2f);
+        [SerializeField] private Color validColour = new Color(0.26f, 0.75f, 0.75f);
+        [SerializeField] private Color invalidColour = new Color(0.85f, 0.6f, 0.33f);
 
         // Only some phones can tell furniture from floor; the others report nothing here.
         private const PlaneClassifications Furniture = PlaneClassifications.Table | PlaneClassifications.Couch | PlaneClassifications.SeatOfAnyType;

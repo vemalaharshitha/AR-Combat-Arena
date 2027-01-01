@@ -13,6 +13,7 @@ namespace ARCombatArena.Core
         [SerializeField] private GameModeCatalog modes;
         [SerializeField] private SceneFlow scenes;
         [SerializeField] private GameManager game;
+        [SerializeField] private SoundStage sound;
 
         public static GameRoot Instance { get; private set; }
 
@@ -20,6 +21,7 @@ namespace ARCombatArena.Core
         public SceneFlow Scenes => scenes;
         public SaveService Save { get; private set; }
         public GameManager Game => game;
+        public SoundStage Sound => sound;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Create()
@@ -38,6 +40,8 @@ namespace ARCombatArena.Core
             Application.targetFrameRate = 60;
             Save = new SaveService(Application.persistentDataPath);
             Save.Load();
+            GraphicsOptions.Apply(Save.Data.settings);
+            GraphicsOptions.ApplyScreen(Save.Data.settings);
             game.Initialise(modes, scenes, Save);
         }
 

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 1
   displayName: Solo Missions
+  tag: Three objectives
   description: 'Three missions: hold out, recover data cores, or destroy reactors.'
   isMultiplayer: 0
   isSelectable: 1

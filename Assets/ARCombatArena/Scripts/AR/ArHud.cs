@@ -78,7 +78,7 @@ namespace ARCombatArena.AR
             {
                 case ArPhase.Scanning: return "PLACE ARENA";
                 case ArPhase.PermissionDenied: return "OPEN SETTINGS";
-                case ArPhase.Unsupported: return "USE SIMULATED ROOM";
+                case ArPhase.Unsupported: return "USE TRAINING ROOM";
                 case ArPhase.TrackingLost: return session.OfferRescan ? "SCAN AGAIN" : null;
                 default: return null;
             }

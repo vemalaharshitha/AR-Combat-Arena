@@ -7,7 +7,8 @@ namespace ARCombatArena.Combat
     public enum CombatSound
     {
         PlayerShot, EmptyMagazine, Reload, RobotHit, RobotDestroyed, RobotAppears,
-        RobotWarning, RobotShot, PlayerHurt, WaveStart, WaveClear, ArenaPlaced
+        RobotWarning, RobotShot, PlayerHurt, WaveStart, WaveClear, ArenaPlaced,
+        SidearmShot, BreacherShot, LongshotShot, WeaponSwitch
     }
 
     /// <summary>Maps each combat moment to its clip and playback settings.</summary>
@@ -53,6 +54,10 @@ namespace ARCombatArena.Combat
                 case CombatSound.WaveStart: return ("WaveStart", 0.8f, 0f, false);
                 case CombatSound.WaveClear: return ("WaveClear", 0.8f, 0f, false);
                 case CombatSound.ArenaPlaced: return ("Place", 0.8f, 0f, false);
+                case CombatSound.SidearmShot: return ("ShotSidearm", 0.6f, 0.05f, false);
+                case CombatSound.BreacherShot: return ("ShotBreacher", 0.75f, 0.04f, false);
+                case CombatSound.LongshotShot: return ("ShotLongshot", 0.8f, 0.03f, false);
+                case CombatSound.WeaponSwitch: return ("Switch", 0.6f, 0.04f, false);
                 default: throw new ArgumentOutOfRangeException(nameof(sound));
             }
         }

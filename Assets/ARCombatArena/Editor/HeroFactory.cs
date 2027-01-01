@@ -20,25 +20,25 @@ namespace ARCombatArena.EditorTools
         {
             materials = new[]
             {
-                Surfaces.Material("HeroPaint", "Paint", new Color(0.07f, 0.088f, 0.125f), 0.86f, 2.2f, 0.8f),
+                Surfaces.Material("HeroPaint", "Paint", new Color(0.075f, 0.088f, 0.105f), 0.82f, 2.2f, 0.8f),
                 Surfaces.Material("HeroSteel", "Steel", new Color(0.34f, 0.365f, 0.41f), 0.9f, 3f, 0.6f),
                 Surfaces.Material("HeroSuit", "Cloth", new Color(0.05f, 0.056f, 0.068f), 0.75f, 9f, 1f),
-                Surfaces.Material("HeroGlow", null, new Color(0.05f, 0.3f, 0.4f), 0.6f, 1f, 1f, new Color(0.02f, 0.62f, 1.7f)),
-                Surfaces.Material("HeroAccent", "Paint", new Color(0.85f, 0.3f, 0.06f), 0.9f, 2.2f, 0.6f),
+                Surfaces.Material("HeroGlow", null, new Color(0.1f, 0.3f, 0.3f), 0.6f, 1f, 1f, new Color(0.13f, 0.62f, 0.64f)),
+                Surfaces.Material("HeroAccent", "Paint", new Color(0.72f, 0.36f, 0.12f), 0.9f, 2.2f, 0.6f),
                 Surfaces.Material("HeroVisor", null, new Color(0.02f, 0.07f, 0.12f), 0.97f, 1f, 1f, new Color(0.002f, 0.018f, 0.04f)),
-                Surfaces.Material("HeroPlate", "Paint", new Color(0.17f, 0.195f, 0.245f), 0.84f, 2.6f, 0.8f)
+                Surfaces.Material("HeroPlate", "Paint", new Color(0.17f, 0.195f, 0.22f), 0.84f, 2.6f, 0.8f)
             };
             materials[Visor].SetFloat("_Metallic", 0.85f);
             System.IO.Directory.CreateDirectory(PrefabDir);
 
-            for (int i = 0; i < WeaponParts.Length; i++)
+            for (int i = 0; i < Weapons.Length; i++)
             {
-                var weapon = new GameObject(WeaponParts[i]);
+                var weapon = new GameObject(Weapons[i]);
                 if (i == 0) BuildRifle(weapon.transform);
                 else if (i == 1) BuildSidearm(weapon.transform);
                 else if (i == 2) BuildBreacher(weapon.transform);
                 else BuildLongshot(weapon.transform);
-                SavePrefab(weapon, WeaponParts[i]);
+                SavePrefab(weapon, Weapons[i]);
             }
             SavePrefab(BuildHero(), "Hero");
         }
@@ -255,10 +255,10 @@ namespace ARCombatArena.EditorTools
         {
             var hands = new GameObject("WeaponView").transform;
             hands.SetParent(camera.transform, false);
-            var models = new Object[WeaponParts.Length];
+            var models = new Object[Weapons.Length];
             for (int i = 0; i < models.Length; i++)
             {
-                var weapon = Spawn(WeaponParts[i]).transform;
+                var weapon = Spawn(Weapons[i]).transform;
                 weapon.SetParent(hands, false);
                 weapon.localPosition = i == 1 ? new Vector3(0.13f, -0.15f, 0.4f) : new Vector3(0.15f, -0.17f, 0.34f);
                 weapon.localRotation = Quaternion.Euler(-2f, -5f, 0);

@@ -13,7 +13,7 @@ namespace ARCombatArena.EditorTools
     /// </summary>
     internal static class Surfaces
     {
-        private const int Version = 5;
+        private const int Version = 7;
         private const string Dir = "Assets/ARCombatArena/Art/Textures/Surfaces";
         private const string MaterialDir = "Assets/ARCombatArena/Art/Materials/Stage";
         private const int Size = 1024;
@@ -35,6 +35,7 @@ namespace ARCombatArena.EditorTools
             var slabs = Plates(2, 480, 3);
             Paint("Ground", 7f, false, (x, y) => Ground(slabs, x, y));
             Paint("Facade", 9f, true, Facade);
+            Paint("Glass", 5f, true, Curtain);
             Paint("Cloth", 4f, false, (x, y) =>
             {
                 float weave = Mathf.Sin(x * Mathf.PI * 2 / 16f) * Mathf.Sin(y * Mathf.PI * 2 / 16f);
@@ -43,13 +44,14 @@ namespace ARCombatArena.EditorTools
             });
             PaintSky();
             AssetDatabase.Refresh();
-            foreach (var name in new[] { "Paint", "Steel", "Ground", "Facade", "Cloth" })
+            foreach (var name in new[] { "Paint", "Steel", "Ground", "Facade", "Glass", "Cloth" })
             {
                 Import(name + "_Colour", true, false);
                 Import(name + "_Normal", false, true);
                 Import(name + "_Mask", false, false);
             }
             Import("Facade_Light", true, false);
+            Import("Glass_Light", true, false);
             var sky = Import("Sky", true, false);
             sky.maxTextureSize = 4096;
             sky.wrapModeV = TextureWrapMode.Clamp;
@@ -86,7 +88,7 @@ namespace ARCombatArena.EditorTools
                 material.EnableKeyword("_EMISSION");
                 material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
                 material.SetColor("_EmissionColor", light);
-                if (surface == "Facade") material.SetTexture("_EmissionMap", Load("Facade_Light"));
+                if (surface == "Facade" || surface == "Glass") material.SetTexture("_EmissionMap", Load(surface + "_Light"));
             }
             EditorUtility.SetDirty(material);
             return material;
@@ -136,14 +138,14 @@ namespace ARCombatArena.EditorTools
             float broad = Fbm(x, y, 3, 5, 61), grain = Fbm(x, y, 128, 2, 62);
             float crack = Mathf.Clamp01(1f - Mathf.Abs(Fbm(x, y, 7, 5, 63) - 0.5f) * 90f) * Mathf.Clamp01((broad - 0.45f) * 6f);
             float seam = Mathf.Clamp01(1f - edge / 4f);
-            float puddle = Step(0.425f, 0.385f, broad); // Water gathers where the ground is low.
+            float puddle = Step(0.31f, 0.275f, broad); // Water gathers where the ground is low.
             float dry = 1f - puddle;
             return new Texel
             {
                 Height = (broad * 0.35f + grain * 0.022f - crack * 0.3f - seam * 0.5f + value * 0.06f) * dry,
                 Shade = Mathf.Lerp(0.3f, 0.52f + value * 0.14f + grain * 0.28f + broad * 0.14f, dry) * (1f - 0.6f * Mathf.Max(crack, seam) * dry),
                 Metal = 0f,
-                Gloss = Mathf.Lerp(0.96f, 0.34f + broad * 0.2f, dry)
+                Gloss = Mathf.Lerp(0.93f, 0.3f + broad * 0.2f, dry)
             };
         }
 
@@ -160,10 +162,10 @@ namespace ARCombatArena.EditorTools
             float mullion = Mathf.Clamp01(1f - Mathf.Abs(u - 0.5f) * 50f) * glass;
             float chance = Hash(column, storey, 91);
             var light = Color.black;
-            if (chance > 0.74f)
+            if (chance > 0.8f)
             {
-                float fade = Mathf.Lerp(0.35f, 1f, v) * (0.55f + 0.45f * Hash(column, storey, 92)) * (0.7f + 0.3f * Fbm(x, y, 24, 2, 94));
-                light = (chance > 0.86f ? new Color(0.3f, 0.62f, 1f) : new Color(1f, 0.66f, 0.4f)) * 0.8f * fade * glass * (1f - mullion);
+                float fade = Mathf.Lerp(0.3f, 1f, v) * (0.4f + 0.6f * Hash(column, storey, 92)) * (0.7f + 0.3f * Fbm(x, y, 24, 2, 94));
+                light = (chance > 0.95f ? new Color(0.62f, 0.74f, 0.85f) : new Color(1f, 0.76f, 0.5f)) * 0.55f * fade * glass * (1f - mullion);
             }
             return new Texel
             {
@@ -175,11 +177,35 @@ namespace ARCombatArena.EditorTools
             };
         }
 
+        // A curtain wall: four storeys by twelve panes, with a solid band at each floor.
+        private static Texel Curtain(int x, int y)
+        {
+            const int floor = Size / 4;
+            float bays = x * 12f / Size;
+            int column = (int)bays, storey = y / floor;
+            float u = bays - column, v = (y % floor) / (float)floor;
+            float bar = Mathf.Clamp01(1f - Mathf.Min(u, 1f - u) * 30f), rail = Mathf.Clamp01(1f - Mathf.Abs(v - 0.24f) * 70f) + Mathf.Clamp01(1f - Mathf.Abs(v - 0.985f) * 70f);
+            float frame = Mathf.Clamp01(bar + rail), solid = v < 0.24f ? 1f : 0f, tilt = Hash(column, storey, 51) - 0.5f;
+            float dirt = Fbm(x, y, 6, 4, 52);
+            var light = Color.black;
+            float chance = Hash(column / 2, storey, 53);
+            if (solid == 0f && chance > 0.84f)
+                light = (chance > 0.96f ? new Color(0.62f, 0.74f, 0.85f) : new Color(1f, 0.78f, 0.54f)) * (0.42f * (0.45f + 0.55f * Hash(column / 2, storey, 54)) * Mathf.Lerp(0.35f, 1f, v) * (1f - frame));
+            return new Texel
+            {
+                Height = frame * 0.7f + solid * 0.12f + tilt * 0.06f * u,
+                Shade = Mathf.Lerp(solid > 0f ? 0.36f + dirt * 0.14f : 0.24f + tilt * 0.06f, 0.62f, frame),
+                Metal = Mathf.Lerp(solid > 0f ? 0.4f : 0.75f, 0.9f, frame),
+                Gloss = Mathf.Lerp(solid > 0f ? 0.62f : 0.94f - dirt * 0.07f, 0.6f, frame),
+                Light = light
+            };
+        }
+
         private static void PaintSky()
         {
             const int w = 4096, h = 2048;
             var pixels = new Color[w * h];
-            Color zenith = new Color(0.012f, 0.03f, 0.085f), middle = new Color(0.05f, 0.13f, 0.25f), low = new Color(0.3f, 0.3f, 0.36f), horizon = new Color(1f, 0.5f, 0.2f);
+            Color zenith = new Color(0.035f, 0.06f, 0.11f), middle = new Color(0.11f, 0.17f, 0.25f), low = new Color(0.37f, 0.36f, 0.38f), horizon = new Color(0.9f, 0.56f, 0.34f);
             Parallel.For(0, h, y =>
             {
                 float up = (y / (float)h - 0.5f) * 2f; // -1 straight down, 0 horizon, 1 straight up.
@@ -195,13 +221,12 @@ namespace ARCombatArena.EditorTools
                     c += new Color(1f, 0.75f, 0.45f) * (Mathf.Exp(-sun * 20f) * 1.3f);
                     // Long, flat clouds lit from below near the sun.
                     float stretch = 1f / (e * 1.6f + 0.18f);
-                    float cloud = FbmX(x / (float)w * 24f, e * stretch * 9f, 24, 6, 7);
-                    float cover = Step(0.44f, 0.6f, cloud) * Step(0.005f, 0.05f, e) * Step(0.95f, 0.45f, e);
-                    var body = Color.Lerp(new Color(0.045f, 0.065f, 0.12f), new Color(0.95f, 0.42f, 0.2f), Mathf.Clamp01(glow * 2.1f + Mathf.Exp(-around * 4f) * 0.3f * (1f - e)));
+                    float cloud = FbmX(x / (float)w * 20f, e * stretch * 14f, 20, 7, 7);
+                    float cover = Step(0.46f, 0.72f, cloud) * Step(0.005f, 0.05f, e) * Step(0.95f, 0.45f, e);
+                    var body = Color.Lerp(new Color(0.11f, 0.13f, 0.17f), new Color(0.72f, 0.46f, 0.34f), Mathf.Clamp01(glow * 2.1f + Mathf.Exp(-around * 4f) * 0.3f * (1f - e)));
                     float rim = Mathf.Clamp01(1f - Mathf.Abs(cloud - 0.53f) * 16f) * Mathf.Exp(-around * 3f) * 0.35f;
-                    c = Color.Lerp(c, body, cover * 0.85f) + new Color(1f, 0.55f, 0.3f) * rim * Step(0.01f, 0.08f, e);
+                    c = Color.Lerp(c, body, cover * 0.7f) + new Color(0.9f, 0.6f, 0.42f) * (rim * 0.6f) * Step(0.01f, 0.08f, e);
                     if (up < 0f) c = Color.Lerp(c, new Color(0.03f, 0.035f, 0.05f), Step(0f, 0.12f, -up));
-                    if (e > 0.25f && Hash(x, y, 8) > 0.9994f) c += Color.white * (0.5f * (1f - cover) * Step(0.25f, 0.6f, e));
                     c.r = Mathf.LinearToGammaSpace(c.r); c.g = Mathf.LinearToGammaSpace(c.g); c.b = Mathf.LinearToGammaSpace(c.b); c.a = 1f;
                     // Dither, or the smooth gradient shows bands.
                     float d = (Hash(x, y, 9) - 0.5f) / 255f;

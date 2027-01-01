@@ -73,3 +73,23 @@ MonoBehaviour:
     volume: 0.8
     pitchSpread: 0
     spatial: 0
+  - sound: 12
+    clip: {fileID: 8300000, guid: e9998b62a96c5634982e67a98fd5fc5f, type: 3}
+    volume: 0.6
+    pitchSpread: 0.05
+    spatial: 0
+  - sound: 13
+    clip: {fileID: 8300000, guid: ee1372f436d71a3418b1fe69c8999543, type: 3}
+    volume: 0.75
+    pitchSpread: 0.04
+    spatial: 0
+  - sound: 14
+    clip: {fileID: 8300000, guid: 1826f166ab385364d8d74631696d0946, type: 3}
+    volume: 0.8
+    pitchSpread: 0.03
+    spatial: 0
+  - sound: 15
+    clip: {fileID: 8300000, guid: 79fff9135979b374ab1f7c5f1b42c06f, type: 3}
+    volume: 0.6
+    pitchSpread: 0.04
+    spatial: 0

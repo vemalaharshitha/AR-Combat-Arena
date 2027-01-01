@@ -16,7 +16,7 @@ namespace ARCombatArena.UI
             "Scan slowly in AR. The game keeps robots out of furniture it has seen.",
             "Each robot you destroy gives you ammunition back.",
             "In Data Recovery, walk to a core to take it at once, or hold your aim on it from a distance.",
-            "No space for AR? Every solo mode can also be played in the Foundry."
+            "No space for AR? Every mode can also be played in the Foundry."
         };
 
         [SerializeField] private CanvasGroup overlay;

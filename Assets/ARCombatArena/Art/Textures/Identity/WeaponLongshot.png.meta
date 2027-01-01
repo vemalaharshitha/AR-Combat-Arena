@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: a85885fea7f80bd418c283895f18f6ed
+guid: 65a9d754ed79bb840a3988461d9e1973
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 7754292343225912896
-    second: Slant_0
+      213: 6825617570600125998
+    second: WeaponLongshot_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 52, y: 0, z: 52, w: 0}
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Slant_0
+      name: WeaponLongshot_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 128
+        width: 512
+        height: 256
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 04e038a5dc7cc9b60800000000000000
-      internalID: 7754292343225912896
+      spriteID: e26094c440779be50800000000000000
+      internalID: 6825617570600125998
       vertices: []
       indices: 
       edges: []

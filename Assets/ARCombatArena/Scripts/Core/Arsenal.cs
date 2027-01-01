@@ -24,6 +24,8 @@ namespace ARCombatArena.Core
         public string Name;
         public int Price;
         public Color Tint;
+        /// <summary>The finish as a flat colour, for the shop.</summary>
+        public Color Swatch => new Color(Mathf.Clamp01(Tint.r * 0.17f), Mathf.Clamp01(Tint.g * 0.18f), Mathf.Clamp01(Tint.b * 0.2f));
     }
 
     public static class Arsenal

@@ -8,7 +8,8 @@ namespace ARCombatArena.EditorTools
     /// <summary>The computer-controlled operator of Duel, Team Battle and Free-for-All, and the weapons beside the rifle.</summary>
     internal static partial class HeroFactory
     {
-        private static readonly string[] WeaponParts = { "Rifle", "Sidearm", "Breacher", "Longshot" };
+        /// <summary>The weapon prefabs, in the order of WeaponId.</summary>
+        public static readonly string[] Weapons = { "Rifle", "Sidearm", "Breacher", "Longshot" };
 
         private static Material[] RivalMaterials() => new[]
         {

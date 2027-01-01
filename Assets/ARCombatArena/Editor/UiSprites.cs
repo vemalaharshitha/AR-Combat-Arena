@@ -18,8 +18,8 @@ namespace ARCombatArena.EditorTools
         public static void Generate()
         {
             Directory.CreateDirectory(Dir);
-            Write("Panel", 96, (x, y) => Mathf.Clamp01(0.5f - CutCorner(x, y, 96, 24)));
-            Write("Outline", 96, (x, y) => Mathf.Clamp01(1.75f - Mathf.Abs(CutCorner(x, y, 96, 24) + 1.75f)));
+            Write("Panel", 96, (x, y) => Mathf.Clamp01(0.5f - CutCorner(x, y, 96, 16)));
+            Write("Outline", 96, (x, y) => Mathf.Clamp01(1.25f - Mathf.Abs(CutCorner(x, y, 96, 16) + 1.25f)));
             Write("Glow", 256, (x, y) =>
             {
                 float r = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(x, y), new Vector2(128, 128)) / 128f);
@@ -33,8 +33,8 @@ namespace ARCombatArena.EditorTools
             });
             AssetDatabase.Refresh();
 
-            Panel = ImportSprite("Panel", 32);
-            Outline = ImportSprite("Outline", 32);
+            Panel = ImportSprite("Panel", 24);
+            Outline = ImportSprite("Outline", 24);
             Glow = ImportSprite("Glow", 0);
 
             var grid = (TextureImporter)AssetImporter.GetAtPath(Dir + "Grid.png");

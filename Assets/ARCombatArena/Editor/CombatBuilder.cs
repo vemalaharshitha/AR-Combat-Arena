@@ -44,7 +44,7 @@ namespace ARCombatArena.EditorTools
             Config("PracticeDrill", SurvivalConfig.TargetDrill);
             BuildSounds();
             Robot(EnemyKind.Chaser, RobotFactory.BuildChaser(), new Color(1f, 0.45f, 0.12f));
-            Robot(EnemyKind.Shooter, RobotFactory.BuildShooter(), new Color(0.2f, 0.8f, 1f));
+            Robot(EnemyKind.Shooter, RobotFactory.BuildShooter(), new Color(0.35f, 0.78f, 0.8f));
             Robot(EnemyKind.Boss, RobotFactory.BuildBoss(), new Color(1f, 0.15f, 0.2f));
             Robot(EnemyKind.Rival, HeroFactory.BuildRival(), new Color(1f, 0.6f, 0.2f));
             BuildBolt();
@@ -399,11 +399,11 @@ namespace ARCombatArena.EditorTools
             tracer.enabled = false;
             tracer.widthCurve = AnimationCurve.Linear(0, 0.006f, 1, 0.014f);
             tracer.sharedMaterial = ParticleMaterial(true);
-            tracer.startColor = new Color(0.2f, 0.9f, 1f, 0.2f);
-            tracer.endColor = new Color(0.5f, 1f, 1f, 1f);
+            tracer.startColor = new Color(0.4f, 0.8f, 0.8f, 0.15f);
+            tracer.endColor = new Color(0.75f, 0.95f, 0.95f, 1f);
             tracer.shadowCastingMode = ShadowCastingMode.Off;
-            var muzzle = Particles("MuzzleFlash", go.transform, new Color(0.35f, 0.9f, 1f), 5, 0.07f, 1.2f, 0.035f, 22f, 0f);
-            var impact = Particles("Impact", go.transform, new Color(0.5f, 0.9f, 1f), 9, 0.3f, 1.6f, 0.02f, 50f, 0.6f);
+            var muzzle = Particles("MuzzleFlash", go.transform, new Color(1f, 0.85f, 0.62f), 5, 0.07f, 1.2f, 0.035f, 22f, 0f);
+            var impact = Particles("Impact", go.transform, new Color(1f, 0.86f, 0.66f), 9, 0.3f, 1.6f, 0.02f, 50f, 0.6f);
             var effects = go.AddComponent<ShotEffects>();
             UiFactory.Wire(effects, ("tracer", tracer), ("muzzle", muzzle), ("impact", impact));
             return effects;
@@ -435,7 +435,7 @@ namespace ARCombatArena.EditorTools
         {
             Lit("RoomPanel", new Color(0.24f, 0.28f, 0.34f), 0.2f, 0.45f, Color.black),
             Lit("RoomTrim", new Color(0.1f, 0.12f, 0.16f), 0.6f, 0.5f, Color.black),
-            Lit("RoomLight", new Color(0.1f, 0.5f, 0.6f), 0, 0.5f, new Color(0.1f, 1.6f, 2f))
+            Lit("RoomLight", new Color(0.16f, 0.3f, 0.3f), 0, 0.5f, new Color(0.16f, 0.62f, 0.64f))
         };
 
         private static SimulatedRoom BuildRoom(CombatDirector director, TouchStick stick)
@@ -490,10 +490,10 @@ namespace ARCombatArena.EditorTools
             var root = new GameObject("FoundryHall");
             var materials = new[]
             {
-                Surfaces.Material("HallPanel", "Steel", new Color(0.62f, 0.61f, 0.64f), 0.62f, 0.3f, 0.8f),
-                Surfaces.Material("HallTrim", "Paint", new Color(0.24f, 0.26f, 0.3f), 0.75f, 0.35f, 1f),
-                Surfaces.Material("HallMelt", null, new Color(0.5f, 0.12f, 0.02f), 0.4f, 1f, 1f, new Color(2.6f, 0.42f, 0.02f)),
-                Surfaces.Material("HallFloor", "Paint", new Color(0.34f, 0.36f, 0.41f), 0.82f, 0.25f, 0.9f)
+                Surfaces.Material("HallPanel", "Steel", new Color(0.5f, 0.53f, 0.55f), 0.62f, 0.3f, 0.8f),
+                Surfaces.Material("HallTrim", "Paint", new Color(0.22f, 0.25f, 0.28f), 0.75f, 0.35f, 1f),
+                Surfaces.Material("HallMelt", null, new Color(0.5f, 0.12f, 0.02f), 0.4f, 1f, 1f, new Color(1.7f, 0.5f, 0.1f)),
+                Surfaces.Material("HallFloor", "Paint", new Color(0.32f, 0.345f, 0.36f), 0.72f, 0.25f, 0.9f)
             };
             var shell = new MeshKit(4).Box(3, new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), 0.01f);
             for (float i = -6f; i <= 6f; i += 1.5f)
@@ -550,21 +550,21 @@ namespace ARCombatArena.EditorTools
             Solid("BarrierNear", root.transform, new Vector3(0, 0, -3.1f), barrier, props);
             Solid("BarrierFar", root.transform, new Vector3(0, 0, 3.4f), barrier, props);
 
-            foreach (float x in new[] { -channel, channel }) Lamp(root.transform, new Vector3(x, 1.1f, 0), new Color(1f, 0.45f, 0.15f), 14f, 9f);
-            Lamp(root.transform, new Vector3(0, 1.6f, half - 1.6f), new Color(1f, 0.5f, 0.2f), 12f, 8f);
+            foreach (float x in new[] { -channel, channel }) Lamp(root.transform, new Vector3(x, 1.1f, 0), new Color(1f, 0.62f, 0.36f), 8f, 8f);
+            Lamp(root.transform, new Vector3(0, 1.6f, half - 1.6f), new Color(1f, 0.64f, 0.38f), 10f, 8f);
             var sun = new GameObject("Key Light", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.5f;
-            sun.color = new Color(0.8f, 0.88f, 1f); // Cool from above, so the melt reads as the warm light.
+            sun.color = new Color(0.93f, 0.96f, 1f); // Cool from above, so the melt reads as the warm light.
             sun.shadows = LightShadows.None; // The roof beams and walls would put the whole hall in shadow.
             sun.transform.rotation = Quaternion.Euler(60, -30, 0);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.68f, 0.76f, 0.92f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.56f, 0.54f);
-            RenderSettings.ambientGroundColor = new Color(0.42f, 0.27f, 0.2f);
+            RenderSettings.ambientSkyColor = new Color(0.66f, 0.71f, 0.76f);
+            RenderSettings.ambientEquatorColor = new Color(0.52f, 0.53f, 0.54f);
+            RenderSettings.ambientGroundColor = new Color(0.3f, 0.27f, 0.25f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.17f, 0.115f, 0.1f);
+            RenderSettings.fogColor = new Color(0.13f, 0.135f, 0.14f);
             RenderSettings.fogStartDistance = 6f;
             RenderSettings.fogEndDistance = 30f;
             var probe = new GameObject("Reflections").AddComponent<ReflectionProbe>(); // Taken once, when the hall opens.
@@ -732,52 +732,52 @@ namespace ARCombatArena.EditorTools
             var indicators = UiFactory.Rect("Indicators", canvas.transform, 0.5f, 0.5f, 0.5f, 0.5f);
             indicators.SetSiblingIndex(1);
 
-            var vitals = Plate("Vitals", fightRect, 0, 0.76f, 0.25f, 0.89f);
-            UiFactory.Text("HealthLabel", vitals, 0.06f, 0.52f, 0.5f, 0.95f, "HEALTH", 20, UiPalette.Muted, TextAlignmentOptions.Left, true, 3);
-            var healthText = UiFactory.Text("Health", vitals, 0.5f, 0.52f, 0.94f, 0.95f, "100", 34, UiPalette.Text, TextAlignmentOptions.Right, true);
-            var healthFill = Bar("HealthBar", vitals, 0.06f, 0.34f, 0.94f, 0.5f, UiPalette.Text);
-            var shieldFill = Bar("ShieldBar", vitals, 0.06f, 0.14f, 0.94f, 0.26f, UiPalette.Cyan);
+            var vitals = Plate("Vitals", fightRect, 0, 0.8f, 0.24f, 0.915f);
+            UiFactory.Text("HealthLabel", vitals, 0.06f, 0.5f, 0.5f, 0.92f, "HEALTH", 17, UiPalette.Muted, TextAlignmentOptions.Left, true, 3);
+            var healthText = UiFactory.Text("Health", vitals, 0.5f, 0.48f, 0.94f, 0.94f, "100", 32, UiPalette.Text, TextAlignmentOptions.Right, true);
+            var healthFill = Bar("HealthBar", vitals, 0.06f, 0.33f, 0.94f, 0.45f, UiPalette.Text);
+            var shieldFill = Bar("ShieldBar", vitals, 0.06f, 0.16f, 0.94f, 0.23f, UiPalette.Teal);
 
-            var wave = Plate("Wave", fightRect, 0.36f, 0.86f, 0.64f, 1);
-            var waveText = UiFactory.Text("WaveText", wave, 0.05f, 0.42f, 0.95f, 0.95f, "", 38, UiPalette.Text, TextAlignmentOptions.Center, true, 6);
-            var status = UiFactory.Text("Status", wave, 0.05f, 0.08f, 0.95f, 0.44f, "", 22, UiPalette.Cyan, TextAlignmentOptions.Center, true, 2);
-            var boss = UiFactory.Rect("BossBar", fightRect, 0.3f, 0.77f, 0.7f, 0.84f);
+            var wave = Plate("Wave", fightRect, 0.37f, 0.875f, 0.63f, 1);
+            var waveText = UiFactory.Text("WaveText", wave, 0.05f, 0.42f, 0.95f, 0.94f, "", 34, UiPalette.Text, TextAlignmentOptions.Center, true, 3);
+            var status = UiFactory.Text("Status", wave, 0.05f, 0.1f, 0.95f, 0.42f, "", 19, UiPalette.Muted, TextAlignmentOptions.Center, true, 1);
+            var boss = UiFactory.Rect("BossBar", fightRect, 0.32f, 0.79f, 0.68f, 0.855f);
             var bossGroup = boss.gameObject.AddComponent<CanvasGroup>();
-            var bossName = UiFactory.Text("BossName", boss, 0, 0.45f, 1, 1, "", 24, new Color(1f, 0.35f, 0.35f), TextAlignmentOptions.Center, true, 8);
-            var bossFill = Bar("BossHealth", boss, 0, 0.08f, 1, 0.36f, new Color(1f, 0.2f, 0.22f));
+            var bossName = UiFactory.Text("BossName", boss, 0, 0.4f, 1, 1, "", 21, UiPalette.Text, TextAlignmentOptions.Center, true, 4);
+            var bossFill = Bar("BossHealth", boss, 0, 0.1f, 1, 0.3f, UiPalette.Danger);
 
-            var score = Plate("Score", fightRect, 0.67f, 0.88f, 0.84f, 1);
-            UiFactory.Text("ScoreLabel", score, 0.08f, 0.58f, 0.92f, 0.95f, "SCORE", 18, UiPalette.Muted, TextAlignmentOptions.Left, true, 3);
-            var scoreText = UiFactory.Text("ScoreText", score, 0.08f, 0.06f, 0.92f, 0.62f, "0", 36, UiPalette.Text, TextAlignmentOptions.Left);
+            var score = Plate("Score", fightRect, 0.73f, 0.915f, 0.875f, 1);
+            UiFactory.Text("ScoreLabel", score, 0.09f, 0.1f, 0.5f, 0.9f, "SCORE", 16, UiPalette.Muted, TextAlignmentOptions.Left, true, 2);
+            var scoreText = UiFactory.Text("ScoreText", score, 0.4f, 0.1f, 0.91f, 0.9f, "0", 28, UiPalette.Text, TextAlignmentOptions.Right, true);
 
-            var crosshair = Icon("Crosshair", indicators, Vector2.zero, 74, cross, UiPalette.Cyan);
+            var crosshair = Icon("Crosshair", indicators, Vector2.zero, 74, cross, UiPalette.Text);
             var hitMarker = Icon("HitMarker", indicators, Vector2.zero, 84, marker, Color.white);
             var damageArrow = UiFactory.Rect("DamageArrow", indicators, 0.5f, 0.5f, 0.5f, 0.5f);
-            Icon("Tip", damageArrow, new Vector2(0, 165), 90, arrow, new Color(1f, 0.25f, 0.2f)).transform.localRotation = Quaternion.Euler(0, 0, 90);
+            Icon("Tip", damageArrow, new Vector2(0, 165), 90, arrow, UiPalette.Danger).transform.localRotation = Quaternion.Euler(0, 0, 90);
             var arrows = new Object[5];
-            for (int i = 0; i < arrows.Length; i++) arrows[i] = Icon("EnemyArrow" + i, indicators, Vector2.zero, 64, arrow, UiPalette.Cyan);
+            for (int i = 0; i < arrows.Length; i++) arrows[i] = Icon("EnemyArrow" + i, indicators, Vector2.zero, 64, arrow, UiPalette.Teal);
 
             var goalArrow = Icon("GoalArrow", indicators, Vector2.zero, 74, arrow, Color.white);
 
-            var stickBase = Icon("Stick", fightRect, new Vector2(170, 170), 280, disc, new Color(0.18f, 0.9f, 1f, 0.12f), Vector2.zero);
+            var stickBase = Icon("Stick", fightRect, new Vector2(170, 170), 280, disc, UiPalette.Fade(UiPalette.Void, 0.35f), Vector2.zero);
             stickBase.raycastTarget = true;
-            Icon("Ring", stickBase.rectTransform, Vector2.zero, 280, ring, UiPalette.Line);
-            var knob = Icon("Knob", stickBase.rectTransform, Vector2.zero, 120, disc, new Color(0.18f, 0.9f, 1f, 0.45f));
+            Icon("Ring", stickBase.rectTransform, Vector2.zero, 280, ring, UiPalette.Fade(UiPalette.Muted, 0.6f));
+            var knob = Icon("Knob", stickBase.rectTransform, Vector2.zero, 120, disc, UiPalette.Fade(UiPalette.Muted, 0.6f));
             var stick = stickBase.gameObject.AddComponent<TouchStick>();
             UiFactory.Wire(stick, ("knob", knob.rectTransform));
             stickBase.gameObject.SetActive(false); // Only virtual arenas on a phone show it.
 
-            var fire = Icon("Fire", fightRect, new Vector2(-135, 135), 250, disc, new Color(0.18f, 0.9f, 1f, 0.22f), new Vector2(1, 0));
+            var fire = Icon("Fire", fightRect, new Vector2(-135, 135), 250, disc, UiPalette.Fade(UiPalette.Void, 0.5f), new Vector2(1, 0));
             fire.raycastTarget = true;
-            Icon("Ring", fire.rectTransform, Vector2.zero, 250, ring, UiPalette.Cyan);
+            Icon("Ring", fire.rectTransform, Vector2.zero, 250, ring, UiPalette.Fade(UiPalette.Text, 0.75f));
             Icon("Sight", fire.rectTransform, Vector2.zero, 120, cross, Color.white);
             var hold = fire.gameObject.AddComponent<HoldButton>();
             UiFactory.Wire(hold, ("visual", fire.rectTransform));
 
-            var reload = Icon("Reload", fightRect, new Vector2(-355, 85), 150, disc, new Color(0.04f, 0.09f, 0.15f, 0.8f), new Vector2(1, 0));
+            var reload = Icon("Reload", fightRect, new Vector2(-355, 85), 150, disc, UiPalette.Fade(UiPalette.Void, 0.6f), new Vector2(1, 0));
             reload.raycastTarget = true;
-            Icon("Ring", reload.rectTransform, Vector2.zero, 150, ring, UiPalette.Line);
-            var progress = Icon("Progress", reload.rectTransform, Vector2.zero, 150, ring, UiPalette.Orange);
+            Icon("Ring", reload.rectTransform, Vector2.zero, 150, ring, UiPalette.Fade(UiPalette.Muted, 0.6f));
+            var progress = Icon("Progress", reload.rectTransform, Vector2.zero, 150, ring, UiPalette.Amber);
             progress.type = Image.Type.Filled;
             progress.fillMethod = Image.FillMethod.Radial360;
             progress.fillOrigin = (int)Image.Origin360.Top;
@@ -785,7 +785,7 @@ namespace ARCombatArena.EditorTools
             UiFactory.Text("Label", reload.rectTransform, 0.12f, 0.3f, 0.88f, 0.7f, "RELOAD", 22, UiPalette.Text, TextAlignmentOptions.Center, true, 1);
             var reloadButton = reload.gameObject.AddComponent<Button>();
             reloadButton.targetGraphic = reload;
-            var ammo = Plate("Ammo", fightRect, 0.8f, 0.36f, 1, 0.53f);
+            var ammo = Plate("Ammo", fightRect, 0.82f, 0.36f, 1, 0.5f);
             var switchButton = ammo.gameObject.AddComponent<Button>();
             switchButton.targetGraphic = ammo.GetComponent<Image>();
             switchButton.targetGraphic.raycastTarget = true;
@@ -793,28 +793,28 @@ namespace ARCombatArena.EditorTools
             var ammoText = UiFactory.Text("Loaded", ammo, 0.05f, 0.04f, 0.56f, 0.64f, "", 50, UiPalette.Text, TextAlignmentOptions.Right, true);
             var reserve = UiFactory.Text("Reserve", ammo, 0.6f, 0.04f, 0.95f, 0.56f, "", 24, UiPalette.Muted, TextAlignmentOptions.Left, true);
 
-            var news = UiFactory.Rect("Announcement", fightRect, 0.2f, 0.56f, 0.8f, 0.75f);
+            var news = UiFactory.Rect("Announcement", fightRect, 0.27f, 0.575f, 0.73f, 0.765f);
             var newsGroup = news.gameObject.AddComponent<CanvasGroup>();
             newsGroup.blocksRaycasts = false;
-            var newsTitle = UiFactory.Text("Title", news, 0, 0.4f, 1, 1, "", 64, UiPalette.Text, TextAlignmentOptions.Center, true, 10);
-            var newsBody = UiFactory.Text("Body", news, 0, 0, 1, 0.4f, "", 28, UiPalette.Cyan, TextAlignmentOptions.Center, true, 1);
+            UiFactory.Image(news, UiSprites.Panel, UiPalette.Fade(UiPalette.Void, 0.72f));
+            var newsTitle = UiFactory.Text("Title", news, 0, 0.4f, 1, 1, "", 54, UiPalette.Text, TextAlignmentOptions.Center, true, 10);
+            var newsBody = UiFactory.Text("Body", news, 0, 0, 1, 0.4f, "", 26, UiPalette.Text, TextAlignmentOptions.Center);
 
             var brief = UiFactory.Rect("Briefing", safe, 0.17f, 0.02f, 0.83f, 0.5f);
             var briefing = brief.gameObject.AddComponent<CanvasGroup>();
-            var fill = UiPalette.Void; fill.a = 0.78f;
-            UiFactory.Image(brief, UiSprites.Panel, fill);
+            UiFactory.Image(brief, UiSprites.Panel, UiPalette.Fade(UiPalette.Panel, 0.94f));
             UiFactory.Image(UiFactory.Rect("Outline", brief, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
-            var heading = UiFactory.Text("Title", brief, 0.04f, 0.76f, 0.96f, 0.95f, "CHOOSE YOUR FIGHT", 38, UiPalette.Text, TextAlignmentOptions.Center, true, 5);
+            var heading = UiFactory.Text("Title", brief, 0.04f, 0.76f, 0.96f, 0.95f, "CHOOSE YOUR FIGHT", 32, UiPalette.Text, TextAlignmentOptions.Left, true, 3);
             // CombatHud spreads as many of these as the mode has fights.
             var buttons = new Object[3];
             var notes = new Object[3];
             for (int i = 0; i < 3; i++)
             {
                 float x = 0.04f + 0.25f * i;
-                notes[i] = UiFactory.Text("Note" + i, brief, x, 0.42f, x + 0.45f, 0.74f, "", 25, UiPalette.Muted, TextAlignmentOptions.Center);
-                buttons[i] = UiFactory.Button("Variant" + i, brief, x, 0.09f, x + 0.45f, 0.39f, "", i == 1);
+                notes[i] = UiFactory.Text("Note" + i, brief, x, 0.42f, x + 0.45f, 0.74f, "", 22, UiPalette.Muted, TextAlignmentOptions.BottomLeft);
+                buttons[i] = UiFactory.Button("Variant" + i, brief, x, 0.09f, x + 0.45f, 0.39f, "", i == 0, 25, Core.UiCue.Deploy);
             }
-            var back = UiFactory.Button("Back", brief, 0.3f, 0.09f, 0.7f, 0.39f, "BACK TO MODES", true);
+            var back = UiFactory.Button("Back", brief, 0.3f, 0.09f, 0.7f, 0.39f, "BACK TO MODES", true, 26, Core.UiCue.Back);
 
             var hud = new GameObject("CombatHud").AddComponent<CombatHud>();
             UiFactory.Wire(hud, ("director", director), ("canvas", canvas), ("briefing", briefing), ("briefingTitle", heading), ("backButton", back),
@@ -835,7 +835,7 @@ namespace ARCombatArena.EditorTools
             var rect = UiFactory.Rect(name, parent, x0, y0, x1, y1);
             var fill = UiPalette.Void; fill.a = 0.6f;
             UiFactory.Image(rect, UiSprites.Panel, fill);
-            var line = UiPalette.Cyan; line.a = 0.35f;
+            var line = UiPalette.Fade(UiPalette.Muted, 0.28f);
             UiFactory.Image(UiFactory.Rect("Outline", rect, 0, 0, 1, 1), UiSprites.Outline, line);
             return rect;
         }
@@ -843,7 +843,7 @@ namespace ARCombatArena.EditorTools
         private static RectTransform Bar(string name, Transform parent, float x0, float y0, float x1, float y1, Color colour)
         {
             var track = UiFactory.Rect(name, parent, x0, y0, x1, y1);
-            var back = UiPalette.Line; back.a = 0.6f;
+            var back = UiPalette.Fade(UiPalette.Line, 0.8f);
             UiFactory.Image(track, null, back);
             var fill = UiFactory.Rect("Fill", track, 0, 0, 1, 1);
             UiFactory.Image(fill, null, colour);

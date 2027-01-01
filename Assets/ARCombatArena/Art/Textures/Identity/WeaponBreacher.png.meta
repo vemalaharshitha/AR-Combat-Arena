@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: d1b0d08b74ce5144eb69a1dda5be3362
+guid: 3190d91c13a47714baf062d92a4635cb
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 452540305984387422
-    second: SlantLine_0
+      213: -2582044901904452430
+    second: WeaponBreacher_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 52, y: 0, z: 52, w: 0}
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SlantLine_0
+      name: WeaponBreacher_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 128
+        width: 512
+        height: 256
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e59feb8b20fb74600800000000000000
-      internalID: 452540305984387422
+      spriteID: 2b470eb87dbba2cd0800000000000000
+      internalID: -2582044901904452430
       vertices: []
       indices: 
       edges: []

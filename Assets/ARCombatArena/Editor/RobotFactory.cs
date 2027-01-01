@@ -139,7 +139,7 @@ namespace ARCombatArena.EditorTools
         /// <inheritdoc cref="BuildChaser"/>
         public static GameObject BuildShooter()
         {
-            var materials = Materials("Shooter", new Color(0.16f, 0.19f, 0.27f), new Color(0.1f, 0.75f, 1f));
+            var materials = Materials("Shooter", new Color(0.17f, 0.2f, 0.23f), new Color(0.26f, 0.75f, 0.76f));
             var root = new GameObject("Shooter");
             var body = Part("Body", root.transform, new Vector3(0, 0.95f, 0), materials, new MeshKit(3)
                 .Lathe(Armour, Vector3.zero, Vector3.zero, 20, new Vector2(0, -0.15f), new Vector2(0.09f, -0.145f), new Vector2(0.19f, -0.07f),

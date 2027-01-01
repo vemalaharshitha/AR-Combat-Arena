@@ -12,12 +12,14 @@ namespace ARCombatArena.UI
         [SerializeField] private Button pauseButton;
         [SerializeField] private CanvasGroup pausePanel;
         [SerializeField] private Button resumeButton;
+        [SerializeField] private Button restartButton;
         [SerializeField] private Button endButton;
 
         private GameManager game;
 
         public Button PauseButton => pauseButton;
         public Button ResumeButton => resumeButton;
+        public Button RestartButton => restartButton;
         public Button EndButton => endButton;
         public bool PausePanelVisible => pausePanel.alpha > 0f;
 
@@ -29,6 +31,7 @@ namespace ARCombatArena.UI
             modeLabel.text = game.Session != null ? game.Session.Mode.DisplayName.ToUpperInvariant() : "";
             pauseButton.onClick.AddListener(() => game.Pause());
             resumeButton.onClick.AddListener(() => game.Resume());
+            restartButton.onClick.AddListener(() => game.StartSession(game.Session.Mode.Id, game.Session.Experience, game.Session.Difficulty));
             endButton.onClick.AddListener(() => game.EndSession(SessionOutcome.Abandoned));
             game.StateChanged += OnStateChanged;
         }

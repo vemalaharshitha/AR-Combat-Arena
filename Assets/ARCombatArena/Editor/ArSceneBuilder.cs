@@ -55,7 +55,7 @@ namespace ARCombatArena.EditorTools
             UiFactory.Wire(rig.Surfaces, ("planes", planes), ("raycasts", originObject.GetComponent<ARRaycastManager>()));
 
             rig.Arena = new GameObject("Arena").transform;
-            Quad("FloorMark", rig.Arena, Unlit("ArenaMark", Ring("ArenaRing", 0.94f, 24), UiPalette.Cyan), 3f);
+            Quad("FloorMark", rig.Arena, Unlit("ArenaMark", Ring("ArenaRing", 0.94f, 24), UiPalette.Teal), 3f);
             var reticle = new GameObject("PlacementReticle").transform;
             var ring = Quad("Ring", reticle, Unlit("Reticle", Ring("ReticleRing", 0.8f, 4), Color.white), 0.6f);
 
@@ -84,7 +84,7 @@ namespace ARCombatArena.EditorTools
             UiFactory.Image(box, UiSprites.Panel, fill);
             UiFactory.Image(UiFactory.Rect("Outline", box, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
             var title = UiFactory.Text("Title", box, 0.05f, 0.70f, 0.66f, 0.93f, "", 40, UiPalette.Text, TextAlignmentOptions.Left, true, 5);
-            var count = UiFactory.Text("Surfaces", box, 0.66f, 0.70f, 0.95f, 0.93f, "", 22, UiPalette.Cyan, TextAlignmentOptions.Right, true, 2);
+            var count = UiFactory.Text("Surfaces", box, 0.66f, 0.70f, 0.95f, 0.93f, "", 22, UiPalette.Teal, TextAlignmentOptions.Right, true, 2);
             var body = UiFactory.Text("Body", box, 0.05f, 0.42f, 0.95f, 0.70f, "", 28, UiPalette.Muted, TextAlignmentOptions.Left);
             var action = UiFactory.Button("Action", box, 0.27f, 0.08f, 0.73f, 0.38f, "", true);
             var foundry = UiFactory.Button("PlayInFoundry", box, 0.52f, 0.08f, 0.96f, 0.38f, "PLAY IN FOUNDRY", true);
@@ -92,7 +92,7 @@ namespace ARCombatArena.EditorTools
             var colours = action.colors;
             colours.disabledColor = new Color(0.45f, 0.55f, 0.62f, 0.45f);
             action.colors = colours;
-            var move = UiFactory.Button("MoveArena", safe, 0.67f, 0.88f, 0.84f, 1, "MOVE ARENA", false);
+            var move = UiFactory.Button("MoveArena", safe, 0.73f, 0.915f, 0.875f, 1, "MOVE ARENA", false, 21);
 
             var hud = new GameObject("ArHud").AddComponent<ArHud>();
             UiFactory.Wire(hud, ("session", rig.Session), ("surfaces", rig.Surfaces), ("placer", rig.Placer), ("panel", group), ("title", title), ("body", body),
@@ -146,13 +146,13 @@ namespace ARCombatArena.EditorTools
         private static GameObject BuildPlanePrefab()
         {
             var go = new GameObject("DetectedSurface", typeof(ARPlane), typeof(ARPlaneMeshVisualizer), typeof(MeshFilter), typeof(MeshRenderer), typeof(LineRenderer), typeof(MeshCollider));
-            var fill = UiPalette.Cyan; fill.a = 0.55f;
+            var fill = UiPalette.Teal; fill.a = 0.55f;
             var surface = Unlit("SurfaceGrid", UiSprites.Grid, fill);
             surface.mainTextureScale = Vector2.one * 4f; // One grid cell is 25 cm.
             go.GetComponent<MeshRenderer>().sharedMaterial = surface;
             go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             var line = go.GetComponent<LineRenderer>();
-            line.sharedMaterial = Unlit("SurfaceEdge", null, UiPalette.Cyan);
+            line.sharedMaterial = Unlit("SurfaceEdge", null, UiPalette.Teal);
             line.useWorldSpace = false;
             line.loop = true;
             line.widthMultiplier = 0.012f;

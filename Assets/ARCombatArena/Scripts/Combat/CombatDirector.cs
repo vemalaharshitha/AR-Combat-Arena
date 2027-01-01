@@ -175,6 +175,17 @@ namespace ARCombatArena.Combat
             sounds.Play(CombatSound.Reload);
         }
 
+        private static CombatSound ShotSound(WeaponId weapon)
+        {
+            switch (weapon)
+            {
+                case WeaponId.Sidearm: return CombatSound.SidearmShot;
+                case WeaponId.Breacher: return CombatSound.BreacherShot;
+                case WeaponId.Longshot: return CombatSound.LongshotShot;
+                default: return CombatSound.PlayerShot;
+            }
+        }
+
         /// <summary>Changes to the other weapon. A reload that has started goes on in the background.</summary>
         public void SwitchWeapon() => SwitchWeapon(1 - Slot);
 
@@ -183,6 +194,7 @@ namespace ARCombatArena.Combat
             if (State != FightState.Fighting || PlayerDown || slot == Slot || slot < 0 || slot >= slots.Length) return;
             Slot = slot;
             readyAt = Clock + SwitchSeconds;
+            sounds.Play(CombatSound.WeaponSwitch);
             switched = true;
             sounds.Play(CombatSound.Reload);
         }
@@ -225,7 +237,7 @@ namespace ARCombatArena.Combat
                 }
                 return;
             }
-            sounds.Play(CombatSound.PlayerShot);
+            sounds.Play(ShotSound(WeaponId));
             Shots++;
             Haptics.Play(Haptic.Light);
 
@@ -298,7 +310,7 @@ namespace ARCombatArena.Combat
                 case FightGoal.Survive: return $"Hold out for {config.goalSeconds:0} seconds.";
                 case FightGoal.RecoverCores: return "Walk to each core, or keep it in your sights to scan it.";
                 case FightGoal.DestroyReactors: return $"Shoot down all {config.goalCount} reactors.";
-                case FightGoal.Match: return config.holdZone ? "Stand in the ring, and keep the rivals out." : config.allies > 0 ? "Blue lights are your squad. Amber lights are rivals." : config.everyoneAlone ? "Everyone is against everyone." : "Only one of you can win.";
+                case FightGoal.Match: return config.holdZone ? "Stand in the ring, and keep the rivals out." : config.allies > 0 ? "Teal lights are your squad. Amber lights are rivals." : config.everyoneAlone ? "Everyone is against everyone." : "Only one of you can win.";
                 case FightGoal.Training: return "Follow the instructions at the top.";
                 case FightGoal.Practice: return "These robots never attack.";
                 default: return config.bossPhases > 1 ? "Its armour is strong. Hit the green core when it opens." : "Robots are on their way.";

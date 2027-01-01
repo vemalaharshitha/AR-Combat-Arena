@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: 03aa4b7f4dddff4468b569ca8d240e3c
+guid: 6d22e35e4e3bb3d418ef4b263d2c1dac
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4198819610164816869
-    second: Sheen_0
+      213: 6515721035802732934
+    second: WeaponSidearm_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Sheen_0
+      name: WeaponSidearm_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 64
+        width: 512
+        height: 256
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 5eb61db6034354a30800000000000000
-      internalID: 4198819610164816869
+      spriteID: 689ef82a2cd7c6a50800000000000000
+      internalID: 6515721035802732934
       vertices: []
       indices: 
       edges: []

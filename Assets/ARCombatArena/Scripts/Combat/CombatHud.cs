@@ -13,7 +13,7 @@ namespace ARCombatArena.Combat
     public sealed class CombatHud : MonoBehaviour
     {
         private const float AnnouncementSeconds = 2.4f;
-        private static readonly Color GoalGreen = new Color(0.4f, 1f, 0.55f);
+        private static readonly Color GoalGreen = new Color(0.42f, 0.85f, 0.6f);
 
         [SerializeField] private CombatDirector director;
         [SerializeField] private Canvas canvas;
@@ -72,7 +72,7 @@ namespace ARCombatArena.Combat
             switchButton.onClick.AddListener(director.SwitchWeapon);
             backButton.onClick.AddListener(() => { if (GameRoot.Instance != null) GameRoot.Instance.Game.OpenModeSelect(); });
             director.Announced += OnAnnounced;
-            director.HitRobot += destroyed => { markerLeft = 0.16f; hitMarker.color = destroyed ? UiPalette.Orange : Color.white; };
+            director.HitRobot += destroyed => { markerLeft = 0.16f; hitMarker.color = destroyed ? UiPalette.Amber : Color.white; };
             director.PlayerHurt += from => { flashLeft = 0.5f; hurtFrom = from; };
             Show(fight, false);
             Show(briefing, false);
@@ -157,7 +157,7 @@ namespace ARCombatArena.Combat
             Fill(healthFill, health);
             Fill(shieldFill, player.MaxShield > 0f ? player.Shield / player.MaxShield : 0f);
             healthText.text = $"{Mathf.CeilToInt(player.Health)}";
-            healthFill.GetComponent<Image>().color = health <= 0.3f ? UiPalette.Orange : UiPalette.Text;
+            healthFill.GetComponent<Image>().color = health <= 0.3f ? UiPalette.Amber : UiPalette.Text;
         }
 
         private void DrawWave()
@@ -222,7 +222,7 @@ namespace ARCombatArena.Combat
             var weapon = director.Weapon;
             weaponName.text = Arsenal.Find(director.WeaponId).Name;
             ammoText.text = weapon.Reloading ? "--" : weapon.Loaded.ToString();
-            ammoText.color = weapon.Loaded <= weapon.Capacity / 4 ? UiPalette.Orange : UiPalette.Text;
+            ammoText.color = weapon.Loaded <= weapon.Capacity / 4 ? UiPalette.Amber : UiPalette.Text;
             reserveText.text = weapon.Reloading ? "RELOADING" : $"/ {weapon.Reserve}";
             reloadProgress = weapon.Reloading ? reloadProgress + Time.deltaTime / Mathf.Max(0.01f, director.WeaponStats.reloadSeconds) : 0f;
             reloadRing.fillAmount = weapon.Reloading ? Mathf.Clamp01(reloadProgress) : 0f;
@@ -262,7 +262,7 @@ namespace ARCombatArena.Combat
                 arrow.rectTransform.anchoredPosition = Vector2.Scale(place - Vector2.one * 0.5f, size);
                 arrow.rectTransform.localRotation = Quaternion.Euler(0, 0, degrees);
                 bool attacking = enemy.Brain.Act == EnemyAct.WindUp;
-                arrow.color = attacking ? UiPalette.Orange : UiPalette.Cyan;
+                arrow.color = attacking ? UiPalette.Amber : UiPalette.Teal;
                 arrow.rectTransform.localScale = Vector3.one * (attacking ? 1.35f : 1f);
             }
             for (; used < arrows.Length; used++) arrows[used].enabled = false;

@@ -10,18 +10,14 @@ namespace ARCombatArena.EditorTools
     {
         private const string Dir = "Assets/ARCombatArena/Art/Textures/Identity/";
 
-        public static Sprite Logo, Slant, SlantLine, Fade, Sheen, Solo, Squad, Weapon, Shop, Person, Trophy, Gear, Close, Flag, Boss, Rise;
+        public static Sprite Logo, Fade, Solo, Squad, Weapon, Shop, Person, Trophy, Gear, Close, Flag, Boss, Rise;
 
         public static void Generate()
         {
             Directory.CreateDirectory(Dir);
-            if (!File.Exists(Dir + "Logo.png")) PaintLogo();
-            // A bar with leaning ends; the middle stretches.
-            Shape("Slant", 128, 128, (x, y) => Lean(x, y, 0));
-            Shape("SlantLine", 128, 128, (x, y) => Mathf.Abs(Lean(x, y, 0) + 2.2f) - 1.2f);
+            if (!File.Exists(Dir + "Logo.png")) PaintLogo(); // Delete the picture to have it drawn again.
             Alpha("Fade", 256, 8, (x, y) => Mathf.Pow(1f - x / 256f, 1.35f));
             Alpha("Rise", 8, 256, (x, y) => Mathf.SmoothStep(0f, 1f, 1f - y / 256f));
-            Alpha("Sheen", 128, 64, (x, y) => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(x - 64f - (y - 32f) * 0.4f) / 34f), 2f));
 
             Icon("Solo", p => Mathf.Min(Mathf.Abs(p.magnitude - 0.55f) - 0.07f, Mathf.Min(Ticks(p), p.magnitude - 0.11f)));
             Icon("Squad", p => Mathf.Min(Figure(p - new Vector2(0, 0.02f), 1f), Mathf.Min(Mathf.Max(Figure(p - new Vector2(-0.52f, -0.02f), 0.78f), 0.1f - Figure(p - new Vector2(0, 0.02f), 1f)),
@@ -65,11 +61,8 @@ namespace ARCombatArena.EditorTools
 
             Flag = Import("Flag", Vector4.zero, true); Boss = Import("Boss", Vector4.zero, true);
             Logo = Import("Logo", Vector4.zero, true);
-            Slant = Import("Slant", new Vector4(52, 0, 52, 0));
-            SlantLine = Import("SlantLine", new Vector4(52, 0, 52, 0));
             Rise = Import("Rise", Vector4.zero);
             Fade = Import("Fade", Vector4.zero);
-            Sheen = Import("Sheen", Vector4.zero);
             Solo = Import("Solo", Vector4.zero, true); Squad = Import("Squad", Vector4.zero, true); Weapon = Import("Weapon", Vector4.zero, true); Shop = Import("Shop", Vector4.zero, true);
             Person = Import("Person", Vector4.zero, true); Trophy = Import("Trophy", Vector4.zero, true); Gear = Import("Gear", Vector4.zero, true); Close = Import("Close", Vector4.zero, true);
         }
@@ -95,12 +88,6 @@ namespace ARCombatArena.EditorTools
         {
             var d = (b - a).normalized;
             return Mathf.Abs((p.x - a.x) * d.y - (p.y - a.y) * d.x) - width / 2f;
-        }
-
-        private static float Lean(float x, float y, float inset)
-        {
-            float shift = (y - 64f) * 0.3f;
-            return Mathf.Max(Mathf.Max(21f - (x - shift), x - shift - 107f) * 0.96f, Mathf.Max(1f - y, y - 127f)) + inset;
         }
 
         private static float Ticks(Vector2 p)
@@ -169,24 +156,26 @@ namespace ARCombatArena.EditorTools
                     var p = new Vector2(x + 0.5f, y + 0.5f);
                     float first = Word("COMBAT", (p - new Vector2(604, 392)) / unit, 0.13f) * unit;
                     float second = Word("ARENA", (p - new Vector2(566, 118)) / unit, 0.13f) * unit;
+                    // The emblem: a cut steel frame in two halves with an amber key between them.
                     var c = new Vector2(p.x - 288, p.y - 378) / 262f;
-                    float r = c.magnitude, turn = Mathf.Repeat(Mathf.Atan2(c.y, c.x) / (Mathf.PI * 2f) * 16f, 1f);
-                    int part = Mathf.FloorToInt(Mathf.Repeat(Mathf.Atan2(c.y, c.x) / (Mathf.PI * 2f), 1f) * 16f);
-                    float ring = part == 3 || part == 10 ? 99f : Mathf.Max(Mathf.Abs(r - 0.86f) - 0.095f, (Mathf.Abs(turn - 0.5f) - 0.44f) * r * 0.39f) * 262f;
-                    float inner = (Mathf.Abs(r - 0.69f) - 0.018f) * 262f;
+                    float hull = Cut(c, -0.94f, -0.94f, 0.94f, 0.94f, 0.42f), body = Mathf.Max(hull, -Cut(c, -0.76f, -0.76f, 0.76f, 0.76f, 0.345f));
+                    float split = Mathf.Abs(c.x + c.y * 0.35f - 0.12f) - 0.05f;
+                    bool key = c.y > 0 && c.x > 0.1f && c.x < 0.62f;
+                    float ring = Mathf.Max(body, -split) * 262f;
+                    float inner = Mathf.Max(Cut(c, -0.68f, -0.68f, 0.68f, 0.68f, 0.31f), -Cut(c, -0.655f, -0.655f, 0.655f, 0.655f, 0.3f)) * 262f;
                     float mark = Word("AR", (new Vector2(p.x - 288, p.y - 378) + new Vector2(133, 72)) / 145f, 0.14f) * 145f;
 
                     float letters = Mathf.Clamp01(0.5f - Mathf.Min(first, second)), ringA = Mathf.Clamp01(0.5f - ring), innerA = Mathf.Clamp01(0.5f - inner), markA = Mathf.Clamp01(0.5f - mark);
-                    // Brushed metal: bright at the top, darker below a hard line, with a lit upper edge.
+                    // Satin steel: a slight fall of light and a lit upper edge, no glow.
                     float row = Mathf.Repeat(p.y > 372 ? p.y - 392 : p.y - 118, unit) / unit;
-                    float metal = row > 0.5f ? Mathf.Lerp(0.82f, 1f, (row - 0.5f) * 2f) : Mathf.Lerp(0.66f, 0.9f, row * 2f);
-                    float edge = Mathf.Clamp01(1f + Mathf.Min(first, second) / 5f);
-                    metal = Mathf.Lerp(metal, 1f, edge * 0.7f);
-                    var colour = new Color(metal * 0.95f, metal * 0.985f, metal);
+                    float metal = Mathf.Lerp(0.74f, 0.94f, row) + (Mathf.PerlinNoise(p.x * 0.004f, p.y * 0.9f) - 0.5f) * 0.05f;
+                    metal = Mathf.Lerp(metal, 1f, Mathf.Clamp01(1f + Mathf.Min(first, second) / 4f) * 0.5f);
+                    var colour = new Color(metal * 0.965f, metal * 0.985f, metal);
                     float alpha = letters;
-                    if (ringA > alpha) { colour = part == 2 || part == 11 ? new Color(1f, 0.5f, 0.16f) : Color.Lerp(new Color(0.1f, 0.62f, 1f), new Color(0.25f, 0.95f, 1f), c.y * 0.5f + 0.5f); alpha = ringA; }
-                    if (innerA * 0.55f > alpha) { colour = new Color(0.25f, 0.85f, 1f); alpha = innerA * 0.55f; }
-                    if (markA > alpha) { colour = Color.white; alpha = markA; }
+                    float plate = 0.5f + 0.16f * c.y + (Mathf.PerlinNoise(p.x * 0.9f, p.y * 0.004f) - 0.5f) * 0.05f;
+                    if (ringA > alpha) { colour = key ? new Color(0.85f, 0.604f, 0.333f) : new Color(plate * 0.94f, plate * 1.02f, plate * 1.08f); alpha = ringA; }
+                    if (innerA > alpha) { colour = new Color(0.259f, 0.749f, 0.753f); alpha = innerA; }
+                    if (markA > alpha) { colour = new Color(0.91f, 0.93f, 0.94f); alpha = markA; }
                     colour.a = alpha;
                     pixels[y * w + x] = colour;
                 }
@@ -200,8 +189,6 @@ namespace ARCombatArena.EditorTools
 
         private static void Icon(string name, Func<Vector2, float> distance) =>
             Alpha(name, 128, 128, (x, y) => Mathf.Clamp01(0.5f - distance(new Vector2(x - 64f, y - 64f) / 62f) * 62f));
-
-        private static void Shape(string name, int w, int h, Func<float, float, float> distance) => Alpha(name, w, h, (x, y) => Mathf.Clamp01(0.5f - distance(x, y)));
 
         private static void Alpha(string name, int w, int h, Func<float, float, float> alpha)
         {
@@ -225,6 +212,42 @@ namespace ARCombatArena.EditorTools
             importer.textureCompression = art ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>A picture of one object with nothing behind it. Two renders, on black and on white, tell how clear each pixel is.</summary>
+        public static Sprite Cutout(Camera camera, string name, int w, int h)
+        {
+            var shots = new Color[2][];
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.aspect = (float)w / h;
+            for (int i = 0; i < 2; i++)
+            {
+                camera.backgroundColor = i == 0 ? Color.black : Color.white;
+                var target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 8 };
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                var shot = new Texture2D(w, h, TextureFormat.RGB24, false);
+                shot.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                shots[i] = shot.GetPixels();
+                RenderTexture.active = null;
+                camera.targetTexture = null;
+                UnityEngine.Object.DestroyImmediate(shot);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+            var pixels = new Color[w * h];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color black = shots[0][i], white = shots[1][i];
+                float a = Mathf.Clamp01(1f - (white.g - black.g));
+                pixels[i] = a < 0.01f ? Color.clear : new Color(black.r / a, black.g / a, black.b / a, a);
+            }
+            var picture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            picture.SetPixels(pixels);
+            File.WriteAllBytes(Dir + name + ".png", picture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(picture);
+            AssetDatabase.Refresh();
+            return Import(name, Vector4.zero, true);
         }
 
         /// <summary>A picture of the real 3D scene, for the loading and secondary screens.</summary>

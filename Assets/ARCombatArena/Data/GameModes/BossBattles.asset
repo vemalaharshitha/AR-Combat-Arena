@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 2
   displayName: Boss Battles
+  tag: The Warden
   description: Fight the Warden in three phases and hit its core when it opens.
   isMultiplayer: 0
   isSelectable: 1

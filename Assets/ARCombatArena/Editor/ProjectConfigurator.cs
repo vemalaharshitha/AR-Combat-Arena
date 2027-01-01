@@ -118,14 +118,54 @@ namespace ARCombatArena.EditorTools
             EditorUtility.SetDirty(pipeline);
 
             GraphicsSettings.defaultRenderPipeline = pipeline;
-            int current = QualitySettings.GetQualityLevel();
-            for (int i = 0; i < QualitySettings.names.Length; i++)
+            ConfigureQuality(pipeline, pipelinePath);
+        }
+
+        /// <summary>Four quality levels, in the order of GraphicsOptions.Names. High is the pipeline every screen was designed with.</summary>
+        private static void ConfigureQuality(UniversalRenderPipelineAsset high, string highPath)
+        {
+            var names = Core.GraphicsOptions.Names;
+            var levels = new UniversalRenderPipelineAsset[names.Length];
+            for (int i = 0; i < names.Length; i++)
             {
-                QualitySettings.SetQualityLevel(i, false);
-                QualitySettings.renderPipeline = pipeline;
-                QualitySettings.realtimeReflectionProbes = true; // The menu scene captures its surroundings once, when it opens.
+                if (i == 2) { levels[i] = high; continue; }
+                string path = $"{SettingsDir}/Quality{i}.asset";
+                if (AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path) == null) AssetDatabase.CopyAsset(highPath, path);
+                var level = levels[i] = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+                EditorUtility.CopySerialized(high, level); // Whatever changes in High reaches the others.
+                level.name = "Quality" + i;
+                level.renderScale = i == 0 ? 0.72f : i == 1 ? 0.88f : 1f;
+                level.msaaSampleCount = i == 0 ? 1 : i == 1 ? 2 : 4;
+                level.shadowDistance = i == 0 ? 8f : i == 1 ? 10f : 30f;
+                level.shadowCascadeCount = i == 3 ? 3 : 1;
+                var extra = new SerializedObject(level);
+                extra.FindProperty("m_MainLightShadowmapResolution").intValue = i == 0 ? 512 : i == 1 ? 1024 : 4096;
+                extra.FindProperty("m_SoftShadowsSupported").boolValue = i > 0;
+                extra.FindProperty("m_SoftShadowQuality").intValue = (int)(i == 3 ? SoftShadowQuality.High : SoftShadowQuality.Low);
+                extra.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(level);
             }
-            QualitySettings.SetQualityLevel(current, false);
+
+            var quality = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
+            var list = quality.FindProperty("m_QualitySettings");
+            list.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                var level = list.GetArrayElementAtIndex(i);
+                level.FindPropertyRelative("name").stringValue = names[i];
+                level.FindPropertyRelative("customRenderPipeline").objectReferenceValue = levels[i];
+                level.FindPropertyRelative("realtimeReflectionProbes").boolValue = true; // The menu scene captures its surroundings once, when it opens.
+                level.FindPropertyRelative("vSyncCount").intValue = 1;
+                level.FindPropertyRelative("globalTextureMipmapLimit").intValue = i == 0 ? 1 : 0;
+                level.FindPropertyRelative("anisotropicTextures").intValue = i == 0 ? 0 : i == 3 ? 2 : 1;
+                level.FindPropertyRelative("lodBias").floatValue = 2f;
+                level.FindPropertyRelative("excludedTargetPlatforms").ClearArray();
+            }
+            quality.FindProperty("m_CurrentQuality").intValue = 2;
+            var defaults = quality.FindProperty("m_PerPlatformDefaultQuality");
+            for (int i = 0; i < defaults.arraySize; i++) defaults.GetArrayElementAtIndex(i).FindPropertyRelative("second").intValue = 2;
+            quality.ApplyModifiedPropertiesWithoutUndo();
+            QualitySettings.SetQualityLevel(2, false);
         }
 
         private static void ConfigureXr()
