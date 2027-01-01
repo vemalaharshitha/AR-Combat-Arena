@@ -52,6 +52,9 @@ namespace ARCombatArena.UI
             if (next != GameState.Loading) ShowPause(next == GameState.Paused);
         }
 
+        /// <summary>Adds where the fight takes place, when that is not what the player selected.</summary>
+        public void ShowPlace(string place) => modeLabel.text += "   /   " + place;
+
         private void ShowPause(bool visible)
         {
             pausePanel.alpha = visible ? 1f : 0f;

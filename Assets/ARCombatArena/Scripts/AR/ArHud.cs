@@ -22,6 +22,8 @@ namespace ARCombatArena.AR
         [SerializeField] private TMP_Text actionLabel;
         [SerializeField] private Button move;
         [SerializeField] private Button foundry;
+        [SerializeField] private Button cameraView;
+        [SerializeField] private TMP_Text cameraViewLabel;
 
         private ArPhase shownPhase;
         private float phaseStart;
@@ -29,6 +31,7 @@ namespace ARCombatArena.AR
         public Button Action => action;
         public Button Move => move;
         public Button Foundry => foundry;
+        public Button CameraViewButton => cameraView;
         public string Title => title.text;
 
         private void Awake()
@@ -36,6 +39,7 @@ namespace ARCombatArena.AR
             action.onClick.AddListener(OnAction);
             move.onClick.AddListener(() => session.Rescan());
             foundry.onClick.AddListener(() => GameRoot.Instance.Game.ContinueInFoundry());
+            cameraView.onClick.AddListener(OnCameraView);
             phaseStart = Time.unscaledTime;
         }
 
@@ -52,6 +56,14 @@ namespace ARCombatArena.AR
 
             int count = surfaces.Count;
             (title.text, body.text) = ArMessages.For(phase, count, placer.Problem, session.LostReason);
+            bool picture = phase == ArPhase.Unsupported && CameraView.Possible;
+            cameraView.gameObject.SetActive(picture);
+            if (picture)
+            {
+                (title.text, body.text) = ArMessages.ForCameraView(space.CameraView.State);
+                cameraViewLabel.text = space.CameraView.State == CameraViewState.Refused ? "OPEN SETTINGS" : "CAMERA VIEW";
+                cameraView.interactable = space.CameraView.State != CameraViewState.Asking && space.CameraView.State != CameraViewState.Starting;
+            }
             surfaceCount.text = count == 1 ? "1 SURFACE FOUND" : count + " SURFACES FOUND";
 
             string label = LabelFor(phase);
@@ -59,8 +71,16 @@ namespace ARCombatArena.AR
             bool offer = ArFlow.OfferFoundry(phase, Time.unscaledTime - phaseStart, count, session.OfferRescan)
                 && GameRoot.Instance != null && GameRoot.Instance.Game.Session != null;
             foundry.gameObject.SetActive(offer);
-            Spread((RectTransform)action.transform, offer, 0.04f, 0.48f);
-            Spread((RectTransform)foundry.transform, label != null, 0.52f, 0.96f);
+            if (picture)
+            {
+                Spread((RectTransform)action.transform, true, 0.355f, 0.645f);
+                Spread((RectTransform)foundry.transform, true, 0.67f, 0.96f);
+            }
+            else
+            {
+                Spread((RectTransform)action.transform, offer, 0.04f, 0.48f);
+                Spread((RectTransform)foundry.transform, label != null, 0.52f, 0.96f);
+            }
             if (label == null) return;
             actionLabel.text = label;
             action.interactable = phase != ArPhase.Scanning || placer.CanPlace;
@@ -78,10 +98,16 @@ namespace ARCombatArena.AR
             {
                 case ArPhase.Scanning: return "PLACE ARENA";
                 case ArPhase.PermissionDenied: return "OPEN SETTINGS";
-                case ArPhase.Unsupported: return "USE TRAINING ROOM";
+                case ArPhase.Unsupported: return CameraView.Possible ? "TRAINING ROOM" : "USE TRAINING ROOM";
                 case ArPhase.TrackingLost: return session.OfferRescan ? "SCAN AGAIN" : null;
                 default: return null;
             }
+        }
+
+        private void OnCameraView()
+        {
+            if (space.CameraView.State == CameraViewState.Refused) CameraPermission.OpenSettings();
+            else space.EnterCameraView();
         }
 
         private void OnAction()

@@ -52,7 +52,7 @@ namespace ARCombatArena.UI
             heading.text = practice ? "PRACTICE COMPLETE" : won ? "VICTORY" : session.Outcome == SessionOutcome.Defeated ? "DEFEAT" : "MISSION ENDED";
             headingMark.color = won ? UiPalette.Teal : session.Outcome == SessionOutcome.Defeated ? UiPalette.Danger : UiPalette.Muted;
             var report = session.Report;
-            subheading.text = $"{session.Mode.DisplayName}{(report != null ? ": " + report.Variant : "")}   /   {(session.Experience == CombatExperience.RealWorldAR ? "Real-World AR" : "Foundry")}   /   {session.Difficulty}";
+            subheading.text = $"{session.Mode.DisplayName}{(report != null ? ": " + report.Variant : "")}   /   {session.Place}   /   {session.Difficulty}";
             replayButton.onClick.AddListener(() => root.Game.StartSession(session.Mode.Id, session.Experience, session.Difficulty));
             values[3].text = FormatTime(report?.Seconds ?? session.DurationSeconds);
             if (report == null) { details.text = "The fight had not begun, so nothing was recorded."; return; }

@@ -14,6 +14,7 @@ namespace ARCombatArena.AR
         private const float EyeHeight = 1.5f;
         public const float BodyRadius = 0.3f;
         private const float DegreesPerPixel = 0.1f;
+        private const float CameraFieldOfView = 45f; // Close to that of an ordinary phone camera held sideways.
 
         [SerializeField] private Transform arena;
         [SerializeField] private Transform start;
@@ -24,12 +25,14 @@ namespace ARCombatArena.AR
 
         private Camera viewer;
         private float yaw, pitch;
+        private PhoneAim aim;
 
         public Transform Arena => arena;
         public float WalkSpeed => walkSpeed;
         public bool Entered { get; private set; }
 
-        public void Enter(Camera arCamera)
+        /// <param name="open">Leaves the walls and furniture away, so the camera picture shows around the robots.</param>
+        public void Enter(Camera arCamera, bool open = false)
         {
             if (Entered) return;
             Entered = true;
@@ -39,7 +42,14 @@ namespace ARCombatArena.AR
             if (viewer.TryGetComponent<TrackedPoseDriver>(out var driver)) driver.enabled = false;
             if (viewer.TryGetComponent<ARCameraBackground>(out var background)) background.enabled = false;
             stick.gameObject.SetActive(Application.isMobilePlatform);
-            viewer.fieldOfView = 60f;
+            viewer.fieldOfView = open ? CameraFieldOfView : 60f;
+            if (open)
+            {
+                foreach (var part in GetComponentsInChildren<Renderer>()) part.enabled = false;
+                foreach (var part in GetComponentsInChildren<Collider>()) part.enabled = false;
+                aim = new PhoneAim();
+                aim.Begin();
+            }
             yaw = start.eulerAngles.y;
             pitch = 8f;
             viewer.transform.SetPositionAndRotation(start.position + Vector3.up * EyeHeight, Quaternion.Euler(pitch, yaw, 0));
@@ -64,7 +74,11 @@ namespace ARCombatArena.AR
             Walk();
         }
 
-        private void OnDisable() => LockCursor(false);
+        private void OnDisable()
+        {
+            LockCursor(false);
+            aim?.End();
+        }
 
         private void Look()
         {
@@ -77,6 +91,12 @@ namespace ARCombatArena.AR
                     // The left side belongs to the stick. Dragging from the FIRE button aims while shooting.
                     if (touch.press.isPressed && touch.startPosition.ReadValue().x > Screen.width * 0.35f) drag = touch.delta.ReadValue() * touchSpeed;
             if (settings != null && settings.invertLook) drag.y = -drag.y;
+            if (aim != null && aim.TryRead(yaw, drag.x * DegreesPerPixel, out var held))
+            {
+                viewer.transform.rotation = held;
+                yaw = held.eulerAngles.y;
+                return;
+            }
             yaw += drag.x * DegreesPerPixel;
             pitch = Mathf.Clamp(pitch - drag.y * DegreesPerPixel, -70f, 70f);
             viewer.transform.rotation = Quaternion.Euler(pitch, yaw, 0);

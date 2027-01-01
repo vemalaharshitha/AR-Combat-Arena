@@ -65,8 +65,8 @@ namespace ARCombatArena.EditorTools
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7; // Older and cheaper phones are 32-bit.
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)25; // The lowest this Unity version allows.
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36; // Matches the installed build tools.
             PlayerSettings.Android.bundleVersionCode = 1;
             // OpenGL ES 3 has the widest ARCore device support.

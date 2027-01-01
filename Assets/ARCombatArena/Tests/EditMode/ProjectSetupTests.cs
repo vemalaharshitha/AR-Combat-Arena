@@ -114,7 +114,7 @@ namespace ARCombatArena.Tests
             Assert.IsTrue(manager.automaticLoading && manager.automaticRunning, "XR must start with the app");
             Assert.AreEqual(ProjectConfigurator.BundleId, PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android));
             Assert.AreEqual(ScriptingImplementation.IL2CPP, PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android));
-            Assert.AreEqual(AndroidArchitecture.ARM64, PlayerSettings.Android.targetArchitectures);
+            Assert.AreEqual(AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7, PlayerSettings.Android.targetArchitectures);
             CollectionAssert.AreEqual(new[] { GraphicsDeviceType.OpenGLES3 }, PlayerSettings.GetGraphicsAPIs(BuildTarget.Android));
         }
 

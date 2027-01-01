@@ -89,6 +89,8 @@ namespace ARCombatArena.EditorTools
             var action = UiFactory.Button("Action", box, 0.27f, 0.08f, 0.73f, 0.38f, "", true);
             var foundry = UiFactory.Button("PlayInFoundry", box, 0.52f, 0.08f, 0.96f, 0.38f, "PLAY IN FOUNDRY", true);
             foundry.gameObject.SetActive(false);
+            var cameraView = UiFactory.Button("CameraView", box, 0.04f, 0.08f, 0.33f, 0.38f, "CAMERA VIEW", true);
+            cameraView.gameObject.SetActive(false);
             var colours = action.colors;
             colours.disabledColor = new Color(0.45f, 0.55f, 0.62f, 0.45f);
             action.colors = colours;
@@ -96,7 +98,8 @@ namespace ARCombatArena.EditorTools
 
             var hud = new GameObject("ArHud").AddComponent<ArHud>();
             UiFactory.Wire(hud, ("session", rig.Session), ("surfaces", rig.Surfaces), ("placer", rig.Placer), ("panel", group), ("title", title), ("body", body),
-                ("surfaceCount", count), ("action", action), ("actionLabel", action.GetComponentInChildren<TextMeshProUGUI>()), ("move", move), ("foundry", foundry));
+                ("surfaceCount", count), ("action", action), ("actionLabel", action.GetComponentInChildren<TextMeshProUGUI>()), ("move", move), ("foundry", foundry),
+                ("cameraView", cameraView), ("cameraViewLabel", cameraView.GetComponentInChildren<TextMeshProUGUI>()));
             return hud;
         }
 

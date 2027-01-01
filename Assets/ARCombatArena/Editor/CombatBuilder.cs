@@ -58,7 +58,8 @@ namespace ARCombatArena.EditorTools
             var stick = BuildHud(safe, director);
             var room = BuildRoom(director, stick);
             var space = director.gameObject.AddComponent<CombatSpace>();
-            UiFactory.Wire(space, ("session", rig.Session), ("placer", rig.Placer), ("surfaces", rig.Surfaces), ("room", room), ("viewer", rig.Camera), ("director", director));
+            UiFactory.Wire(space, ("session", rig.Session), ("placer", rig.Placer), ("surfaces", rig.Surfaces), ("room", room), ("viewer", rig.Camera), ("director", director),
+                ("cameraView", director.gameObject.AddComponent<CameraView>()));
             UiFactory.Wire(ArSceneBuilder.BuildHud(safe, rig), ("space", space), ("director", director));
             BuildGlow();
         }

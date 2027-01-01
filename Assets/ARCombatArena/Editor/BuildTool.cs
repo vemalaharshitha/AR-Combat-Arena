@@ -33,8 +33,10 @@ namespace ARCombatArena.EditorTools
             // The ARCore package logs these for unusable images in its own test folder. They do not affect the APK.
             Build(BuildTarget.Android, output, message => message.StartsWith("Unable to score image: "));
             using (var apk = ZipFile.OpenRead(output))
-                if (!apk.Entries.Any(e => e.FullName == "lib/arm64-v8a/libUnityARCore.so"))
-                    throw new BuildFailedException("The APK does not contain libUnityARCore.so.");
+                foreach (var chip in new[] { "arm64-v8a", "armeabi-v7a" })
+                    foreach (var library in new[] { "libUnityARCore.so", "libil2cpp.so" })
+                        if (!apk.Entries.Any(e => e.FullName == $"lib/{chip}/{library}"))
+                            throw new BuildFailedException($"The APK does not contain {library} for {chip}.");
             Debug.Log("[Build] ARCore native library is included.");
         }
 

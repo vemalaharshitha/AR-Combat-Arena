@@ -1,4 +1,7 @@
+using System.Collections;
 using ARCombatArena.Combat;
+using ARCombatArena.Core;
+using ARCombatArena.UI;
 using UnityEngine;
 
 namespace ARCombatArena.AR
@@ -13,7 +16,9 @@ namespace ARCombatArena.AR
         [SerializeField] private SimulatedRoom room;
         [SerializeField] private Camera viewer;
         [SerializeField] private CombatDirector director;
+        [SerializeField] private CameraView cameraView;
 
+        public CameraView CameraView => cameraView;
         public bool Simulated => room.Entered;
         public Transform Arena => Simulated ? room.Arena : placer.Arena;
         public Camera Viewer => viewer;
@@ -45,6 +50,26 @@ namespace ARCombatArena.AR
         {
             if (session.Phase != ArPhase.Unsupported || room.Entered) return;
             room.Enter(viewer);
+            ConfirmArena();
+        }
+
+        /// <summary>The same fights in front of the live camera picture, for phones without AR.</summary>
+        public void EnterCameraView()
+        {
+            if (session.Phase != ArPhase.Unsupported || room.Entered) return;
+            StartCoroutine(OpenCameraView());
+        }
+
+        private IEnumerator OpenCameraView()
+        {
+            yield return cameraView.Open(viewer);
+            if (cameraView.State != CameraViewState.On || room.Entered) yield break;
+            room.Enter(viewer, true);
+            // The same ring as in AR shows where the fight takes place.
+            Instantiate(placer.Arena.GetChild(0), room.Arena, false);
+            var game = GameRoot.Instance != null ? GameRoot.Instance.Game : null;
+            if (game?.Session != null) game.Session.Place = "Camera View";
+            FindFirstObjectByType<GameplayShellController>()?.ShowPlace("CAMERA VIEW");
             ConfirmArena();
         }
     }

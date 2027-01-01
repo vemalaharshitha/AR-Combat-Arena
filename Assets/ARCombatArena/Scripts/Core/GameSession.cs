@@ -43,6 +43,8 @@ namespace ARCombatArena.Core
         public GameModeDefinition Mode { get; }
         public CombatExperience Experience { get; }
         public Difficulty Difficulty { get; }
+        /// <summary>Name of the battlefield for the player. Camera View replaces it on phones without AR.</summary>
+        public string Place { get; set; }
         public SessionOutcome Outcome { get; private set; } = SessionOutcome.InProgress;
         public double DurationSeconds { get; private set; }
 
@@ -56,6 +58,7 @@ namespace ARCombatArena.Core
         {
             Mode = mode != null ? mode : throw new ArgumentNullException(nameof(mode));
             Experience = experience;
+            Place = experience == CombatExperience.RealWorldAR ? "Real-World AR" : "Foundry";
             Difficulty = difficulty;
             startTime = now;
         }

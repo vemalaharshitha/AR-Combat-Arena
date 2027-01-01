@@ -22,6 +22,19 @@ namespace ARCombatArena.AR
             }
         }
 
+        /// <summary>For phones without AR. It says what Camera View cannot do, so nobody takes it for AR.</summary>
+        public static (string title, string body) ForCameraView(CameraViewState state)
+        {
+            switch (state)
+            {
+                case CameraViewState.Asking:
+                case CameraViewState.Starting: return ("STARTING CAMERA", "Hold your phone up and look around the room.");
+                case CameraViewState.Refused: return ("CAMERA ACCESS IS OFF", "Allow the camera in Settings, or play in the virtual Foundry.");
+                case CameraViewState.Failed: return ("THE CAMERA DID NOT START", "Close other apps that use the camera and try again, or play in the Foundry.");
+                default: return ("AR IS NOT AVAILABLE", "Camera View still shows robots in front of your camera, without floor tracking. Turn your phone or drag to aim.");
+            }
+        }
+
         private static string Advice(SpotProblem problem)
         {
             switch (problem)
