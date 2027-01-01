@@ -101,7 +101,7 @@ namespace ARCombatArena.Combat
             rect.anchoredPosition = Vector2.Scale(new Vector2(at.x - 0.5f, at.y - 0.5f), size);
             bool charging = target.Brain.Act == EnemyAct.WindUp;
             frame.color = charging ? UiPalette.Amber : UiPalette.Fade(director.Locked ? UiPalette.Teal : UiPalette.Text, director.Locked ? 0.95f : 0.5f);
-            targetName.text = target.Title;
+            targetName.text = target.IsBoss ? "" : target.Title; // The boss bar already names it.
             string state = charging ? "CHARGING: HIT THE EYE" : target.CoreOpen ? "CORE OPEN" : director.Locked ? "LOCKED" : "";
             string distance = director.Space.Measured ? $"{Vector3.Distance(camera.transform.position, target.Chest):0.0} m" : "";
             targetNote.text = state.Length > 0 && distance.Length > 0 ? distance + "   " + state : distance + state;

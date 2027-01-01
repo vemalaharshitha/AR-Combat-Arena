@@ -76,7 +76,7 @@ namespace ARCombatArena.Combat
         public EnemyStats assault = new EnemyStats { health = 75f, damage = 4f, speed = 1.1f, score = 150 };
         public EnemyStats heavy = new EnemyStats { health = 190f, damage = 9f, speed = 0.6f, score = 300 };
         public EnemyStats stealth = new EnemyStats { health = 60f, damage = 7f, speed = 1.3f, score = 250 };
-        public EnemyStats overseer = new EnemyStats { health = 1200f, damage = 7f, speed = 0.7f, score = 1000 };
+        public EnemyStats overseer = new EnemyStats { health = 1200f, damage = 10f, speed = 0.7f, score = 1000 };
 
         [Header("Player")]
         public PlayerStats player = PlayerStats.Standard;
@@ -259,6 +259,7 @@ namespace ARCombatArena.Combat
             c.waveClearScore = 200;
             c.healthGrowthPerWave = 0.05f;
             c.player.healPerWave = 35f; // A player who stands still cannot step out of the way.
+            c.player.shieldDelay = 6f; // Longer than the pause between two attacks of a single drone, or one enemy alone could never win.
             c.firstWaveMaxActive = 3;
             set?.Invoke(c);
         });

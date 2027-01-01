@@ -255,6 +255,30 @@ namespace ARCombatArena.Tests
             Assert.IsEmpty(GameRoot.Instance.Save.Data.profile.missions);
         }
 
+        /// <summary>The shield recharges. Even so, no mission may be safe for a player who only waits.</summary>
+        [UnityTest] public IEnumerator WaitingIsNeverSafe([Values(0, 2, 5)] int mission, [Values] Difficulty difficulty)
+        {
+            yield return Open(CombatExperience.Foundry, difficulty);
+            Choose(mission);
+            if (mission == 0)
+                while (director.Kills < 2) // The weakest case: two scouts are left.
+                {
+                    for (int i = 0; i < 5 && director.Kills < 2; i++) { Turn(Tick); director.Step(Tick); }
+                    Assert.Less(director.Clock, 60);
+                    yield return null;
+                }
+            director.Triggered = false;
+            double from = director.Clock;
+            while (director.State == FightState.Fighting)
+            {
+                for (int i = 0; i < 8; i++) director.Step(Tick);
+                Assert.Less(director.Clock - from, 300, $"Nothing threatens the player. {Situation()}");
+                yield return null;
+            }
+            Debug.Log($"[Playtest] Reality waiting {director.Config.displayName} {difficulty}: {director.State} after {director.Clock - from:F0}s, health {director.Player.Health:F0}");
+            Assert.AreEqual(FightState.Lost, director.State);
+        }
+
         // ---- Aim and targets ----
 
         private IEnumerator UntilOneFlies(int mission)

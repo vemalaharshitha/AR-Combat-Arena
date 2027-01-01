@@ -92,14 +92,14 @@ MonoBehaviour:
     score: 250
   overseer:
     health: 1200
-    damage: 7
+    damage: 10
     speed: 0.7
     score: 1000
   player:
     health: 100
     shield: 50
     shieldPerSecond: 12
-    shieldDelay: 4
+    shieldDelay: 6
     healPerWave: 35
   weapon:
     damage: 14
