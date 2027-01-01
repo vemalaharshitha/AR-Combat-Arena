@@ -12,6 +12,8 @@ namespace ARCombatArena.Combat
         bool Ready { get; }
         /// <summary>Size of the arena compared with one in an ordinary room.</summary>
         float RadiusScale { get; }
+        /// <summary>False when the player really walks through a room.</summary>
+        bool Virtual { get; }
         /// <summary>Whether a robot fits at a floor position without touching furniture or walls.</summary>
         bool IsClear(Vector3 spot);
     }

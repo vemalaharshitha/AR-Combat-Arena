@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ARCombatArena.Combat
 {
     /// <summary>What ends a fight in victory.</summary>
-    public enum FightGoal { ClearWaves, Survive, RecoverCores, DestroyReactors, Practice }
+    public enum FightGoal { ClearWaves, Survive, RecoverCores, DestroyReactors, Practice, Match, Training }
 
     /// <summary>Everything that shapes one fight: a survival variant, boss, mission or drill. Each is an asset, tuned in the Inspector.</summary>
     [CreateAssetMenu(menuName = "AR Combat Arena/Survival Config")]
@@ -25,6 +25,16 @@ namespace ARCombatArena.Combat
         [Tooltip("More than 1 gives the boss armour, an exposed core and reinforcements.")]
         [Range(1, 3)] public int bossPhases = 1;
         [Min(0)] public int robotsPerBossPhase = 2;
+
+        [Header("Match against AI operators")]
+        [Range(0, 2)] public int allies;
+        [Range(1, 4)] public int rivals = 1;
+        [Tooltip("Points that win: one for each opponent, or one for each second in the zone.")]
+        [Min(1)] public int targetScore = 5;
+        public bool everyoneAlone;
+        public bool holdZone;
+        [Min(0.5f)] public float respawnSeconds = 3f;
+        public EnemyStats rival = new EnemyStats { health = 100f, damage = 9f, speed = 1.15f, score = 200 };
 
         [Header("Waves")]
         [Min(1)] public int waveCount = 10;
@@ -68,6 +78,7 @@ namespace ARCombatArena.Combat
 
         public EnemyStats StatsFor(EnemyKind kind, int wave)
         {
+            if (kind == EnemyKind.Rival) return rival;
             var stats = kind == EnemyKind.Boss ? boss : kind == EnemyKind.Shooter ? shooter : chaser;
             // The boss appears in one wave only, so its numbers are used exactly as set.
             if (kind == EnemyKind.Boss) return stats;
@@ -100,11 +111,11 @@ namespace ARCombatArena.Combat
             return config;
         }
 
-        /// <summary>Short and gentler, and it shows every robot and the boss within a few minutes.</summary>
-        public static SurvivalConfig ProfessorDemo()
+        /// <summary>A short run with every kind of robot.</summary>
+        public static SurvivalConfig RapidAssault()
         {
             var config = CreateInstance<SurvivalConfig>();
-            config.displayName = "Professor Demo";
+            config.displayName = "Rapid Assault";
             config.description = "Three short waves, with the Warden in the last.";
             config.waveCount = 3;
             config.firstWaveEnemies = 2;
@@ -180,6 +191,37 @@ namespace ARCombatArena.Combat
             c.spawnInterval = 3f;
         });
 
+        private static SurvivalConfig MakeMatch(GameModeId mode, string name, string description, Action<SurvivalConfig> set) => Make(mode, name, description, c =>
+        {
+            c.goal = FightGoal.Match;
+            c.breakSeconds = 3f;
+            c.waveClearScore = 0;
+            c.goalSeconds = 240f;
+            set(c);
+        });
+
+        public static SurvivalConfig Duel() => MakeMatch(GameModeId.Duel1v1, "First to Five", "One AI operator, as well armed as you.", c => { c.targetScore = 5; c.rival.health = 140f; });
+
+        public static SurvivalConfig Champion() => MakeMatch(GameModeId.Duel1v1, "Champion", "Kestrel at full strength: faster, tougher, sharper.", c =>
+        {
+            c.targetScore = 5;
+            c.rival = new EnemyStats { health = 220f, damage = 14f, speed = 1.4f, score = 400 };
+        });
+
+        public static SurvivalConfig SquadBattle() => MakeMatch(GameModeId.TeamBattle, "Elimination", "You and two AI allies against three. First squad to 12.", c => { c.allies = 2; c.rivals = 3; c.targetScore = 12; });
+
+        public static SurvivalConfig HoldTheZone() => MakeMatch(GameModeId.TeamBattle, "Hold the Zone", "Keep your squad in the ring. 40 seconds wins.", c => { c.allies = 2; c.rivals = 3; c.targetScore = 40; c.holdZone = true; });
+
+        public static SurvivalConfig LastOperator() => MakeMatch(GameModeId.FreeForAll, "Free-for-All", "Three AI operators who also fight each other. First to 7.", c => { c.rivals = 3; c.targetScore = 7; c.everyoneAlone = true; });
+
+        public static SurvivalConfig BasicTraining() => Make(GameModeId.PracticeArena, "Basic Training", "Learn to move, shoot, reload and switch weapons.", c =>
+        {
+            c.goal = FightGoal.Training;
+            c.firstWaveEnemies = 6;
+            c.firstWaveMaxActive = 2;
+            c.breakSeconds = 1.5f;
+        });
+
         public static SurvivalConfig FreePractice() => Make(GameModeId.PracticeArena, "Free Practice", "Robots that never attack. Pause to finish.", c =>
         {
             c.goal = FightGoal.Practice;
@@ -208,6 +250,14 @@ namespace ARCombatArena.Combat
         [Min(0f)] public float damage;
         [Min(0f)] public float speed;
         [Min(0)] public int score;
+
+        public EnemyStats At(Difficulty difficulty)
+        {
+            var stats = this;
+            stats.health *= DifficultyRules.Health(difficulty);
+            stats.damage *= DifficultyRules.Damage(difficulty);
+            return stats;
+        }
     }
 
     public struct WavePlan

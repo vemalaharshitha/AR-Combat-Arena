@@ -44,7 +44,7 @@ namespace ARCombatArena.UI
                 killsValue.text = report.Kills.ToString();
             }
             timeValue.text = FormatTime(report?.Seconds ?? session.DurationSeconds);
-            replayButton.onClick.AddListener(() => root.Game.StartSession(session.Mode.Id, session.Experience));
+            replayButton.onClick.AddListener(() => root.Game.StartSession(session.Mode.Id, session.Experience, session.Difficulty));
         }
 
         public static string FormatTime(double seconds)

@@ -25,6 +25,11 @@ namespace ARCombatArena.Tests
                 else if (File.Exists(path)) { File.Copy(path, path + Kept); copies.Add(path + Kept); }
                 originals[path] = File.Exists(path) ? File.ReadAllText(path) : null;
             }
+            if (GameRoot.Instance == null) return;
+            // Whatever the player has equipped, the tests fight with the standard kit.
+            var profile = GameRoot.Instance.Save.Data.profile;
+            profile.primary = WeaponId.PulseRifle;
+            profile.secondary = WeaponId.Sidearm;
         }
 
         [OneTimeTearDown] public void RestoreSave()

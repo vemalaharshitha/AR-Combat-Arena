@@ -5,7 +5,7 @@ using Ring = ARCombatArena.EditorTools.MeshKit.Ring;
 namespace ARCombatArena.EditorTools
 {
     /// <summary>Models the player's armoured operator and the assault rifle. The hero faces +Z and is 1.85 m tall.</summary>
-    internal static class HeroFactory
+    internal static partial class HeroFactory
     {
         private const string ModelDir = "Assets/ARCombatArena/Art/Models/Hero";
         private const string PrefabDir = "Assets/ARCombatArena/Prefabs/Hero";
@@ -31,9 +31,15 @@ namespace ARCombatArena.EditorTools
             materials[Visor].SetFloat("_Metallic", 0.85f);
             System.IO.Directory.CreateDirectory(PrefabDir);
 
-            var rifle = new GameObject("Rifle");
-            BuildRifle(rifle.transform);
-            SavePrefab(rifle, "Rifle");
+            for (int i = 0; i < WeaponParts.Length; i++)
+            {
+                var weapon = new GameObject(WeaponParts[i]);
+                if (i == 0) BuildRifle(weapon.transform);
+                else if (i == 1) BuildSidearm(weapon.transform);
+                else if (i == 2) BuildBreacher(weapon.transform);
+                else BuildLongshot(weapon.transform);
+                SavePrefab(weapon, WeaponParts[i]);
+            }
             SavePrefab(BuildHero(), "Hero");
         }
 
@@ -244,17 +250,25 @@ namespace ARCombatArena.EditorTools
 
         // ---- Rifle ----
 
-        /// <summary>The grip is at the origin and the barrel points along +Z. About 0.85 m long.</summary>
-        /// <summary>The rifle as the player holds it, attached to the camera of a virtual arena.</summary>
+        /// <summary>The weapons as the player holds it, attached to the camera of a virtual arena.</summary>
         public static void Hold(Camera camera, Object director, Object effects)
         {
             var hands = new GameObject("WeaponView").transform;
             hands.SetParent(camera.transform, false);
-            var rifle = Spawn("Rifle").transform;
-            rifle.SetParent(hands, false);
-            rifle.localPosition = new Vector3(0.15f, -0.17f, 0.34f);
-            rifle.localRotation = Quaternion.Euler(-2f, -5f, 0);
-            rifle.localScale = Vector3.one * 0.85f;
+            var models = new Object[WeaponParts.Length];
+            for (int i = 0; i < models.Length; i++)
+            {
+                var weapon = Spawn(WeaponParts[i]).transform;
+                weapon.SetParent(hands, false);
+                weapon.localPosition = i == 1 ? new Vector3(0.13f, -0.15f, 0.4f) : new Vector3(0.15f, -0.17f, 0.34f);
+                weapon.localRotation = Quaternion.Euler(-2f, -5f, 0);
+                weapon.localScale = Vector3.one * 0.85f;
+                foreach (var r in weapon.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var barrel = new GameObject("Barrel").transform;
+                barrel.SetParent(weapon, false);
+                barrel.localPosition = new Vector3(0, 0.045f, BarrelLength(i));
+                models[i] = weapon;
+            }
             // A lamp under the barrel: robots stay easy to see against the dark hall.
             var lamp = new GameObject("RifleLamp", typeof(Light)).GetComponent<Light>();
             lamp.transform.SetParent(hands, false);
@@ -266,14 +280,12 @@ namespace ARCombatArena.EditorTools
             lamp.spotAngle = 75f;
             lamp.innerSpotAngle = 30f;
             lamp.shadows = LightShadows.None;
-            foreach (var r in rifle.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var barrel = new GameObject("Barrel").transform;
-            barrel.SetParent(rifle, false);
-            barrel.localPosition = new Vector3(0, 0.04f, 0.61f);
             var view = hands.gameObject.AddComponent<Combat.WeaponView>();
-            UiFactory.Wire(view, ("director", director), ("effects", effects), ("model", rifle), ("barrel", barrel));
+            UiFactory.Wire(view, ("director", director), ("effects", effects));
+            UiFactory.WireArray(view, "models", models);
         }
 
+        /// <summary>The grip is at the origin and the barrel points along +Z. About 0.85 m long.</summary>
         private static void BuildRifle(Transform parent)
         {
             var kit = Kit

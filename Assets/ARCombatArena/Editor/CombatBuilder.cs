@@ -28,18 +28,25 @@ namespace ARCombatArena.EditorTools
         {
             foreach (var dir in new[] { PrefabDir, DataDir, RoomDir }) Directory.CreateDirectory(dir);
             Config("FullSurvival", SurvivalConfig.Full);
-            Config("ProfessorDemo", SurvivalConfig.ProfessorDemo);
+            Config("RapidAssault", SurvivalConfig.RapidAssault);
             Config("BossWarden", SurvivalConfig.Warden);
             Config("BossWardenPrime", SurvivalConfig.WardenPrime);
             Config("MissionHoldTheLine", SurvivalConfig.HoldTheLine);
             Config("MissionDataRecovery", SurvivalConfig.DataRecovery);
             Config("MissionSabotage", SurvivalConfig.Sabotage);
+            Config("DuelFirstToFive", SurvivalConfig.Duel);
+            Config("DuelChampion", SurvivalConfig.Champion);
+            Config("TeamElimination", SurvivalConfig.SquadBattle);
+            Config("TeamHoldTheZone", SurvivalConfig.HoldTheZone);
+            Config("FreeForAll", SurvivalConfig.LastOperator);
+            Config("PracticeTraining", SurvivalConfig.BasicTraining);
             Config("PracticeFree", SurvivalConfig.FreePractice);
             Config("PracticeDrill", SurvivalConfig.TargetDrill);
             BuildSounds();
             Robot(EnemyKind.Chaser, RobotFactory.BuildChaser(), new Color(1f, 0.45f, 0.12f));
             Robot(EnemyKind.Shooter, RobotFactory.BuildShooter(), new Color(0.2f, 0.8f, 1f));
             Robot(EnemyKind.Boss, RobotFactory.BuildBoss(), new Color(1f, 0.15f, 0.2f));
+            Robot(EnemyKind.Rival, HeroFactory.BuildRival(), new Color(1f, 0.6f, 0.2f));
             BuildBolt();
             BuildObjectives();
             AssetDatabase.SaveAssets();
@@ -137,14 +144,36 @@ namespace ARCombatArena.EditorTools
             var audio = new GameObject("CombatAudio").AddComponent<CombatAudio>();
             audio.transform.SetParent(camera.transform, false); // Sounds without a place in the room stay with the player.
             UiFactory.Wire(audio, ("sounds", Load<CombatSounds>(DataDir + "/CombatSounds.asset")));
-            UiFactory.Wire(director, ("boltPrefab", Load<GameObject>(PrefabDir + "/Bolt.prefab").GetComponent<Bolt>()), ("effects", BuildShotEffects()), ("sounds", audio));
-            UiFactory.WireArray(director, "variants", new[] { "FullSurvival", "ProfessorDemo", "BossWarden", "BossWardenPrime", "MissionHoldTheLine", "MissionDataRecovery", "MissionSabotage", "PracticeFree", "PracticeDrill" }
+            UiFactory.Wire(director, ("boltPrefab", Load<GameObject>(PrefabDir + "/Bolt.prefab").GetComponent<Bolt>()), ("effects", BuildShotEffects()), ("sounds", audio), ("zoneMark", BuildZone()));
+            UiFactory.WireArray(director, "variants", new[] { "FullSurvival", "RapidAssault", "BossWarden", "BossWardenPrime", "MissionHoldTheLine", "MissionDataRecovery", "MissionSabotage", "DuelFirstToFive", "DuelChampion", "TeamElimination", "TeamHoldTheZone", "FreeForAll", "PracticeTraining", "PracticeFree", "PracticeDrill" }
                 .Select(name => (Object)Load<SurvivalConfig>($"{DataDir}/{name}.asset")).ToArray());
             UiFactory.WireArray(director, "objectivePrefabs", Enum.GetNames(typeof(ObjectiveKind))
                 .Select(name => (Object)Load<GameObject>($"{PrefabDir}/Objective{name}.prefab").GetComponent<Objective>()).ToArray());
             UiFactory.WireArray(director, "enemyPrefabs", Enum.GetNames(typeof(EnemyKind))
                 .Select(name => (Object)Load<GameObject>($"{PrefabDir}/{name}.prefab").GetComponent<Enemy>()).ToArray());
             return director;
+        }
+
+        /// <summary>The ring squads fight over, one metre in radius before the fight scales it.</summary>
+        private static GameObject BuildZone()
+        {
+            var zone = new GameObject("Zone");
+            var mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(mark.GetComponent<Collider>());
+            mark.name = "Ring";
+            mark.transform.SetParent(zone.transform, false);
+            mark.transform.SetLocalPositionAndRotation(new Vector3(0, 0.015f, 0), Quaternion.Euler(90, 0, 0));
+            mark.transform.localScale = Vector3.one * 2f;
+            var ring = ArSceneBuilder.Paint("ZoneRing", 512, p =>
+            {
+                float r = p.magnitude, turn = Mathf.Repeat(Mathf.Atan2(p.y, p.x) / (Mathf.PI * 2f) * 24f, 1f);
+                float edge = Edge(0.99f - r, 90) * Edge(r - 0.955f, 90), marks = Edge(0.94f - r, 90) * Edge(r - 0.89f, 90) * (turn < 0.5f ? 0.6f : 0f);
+                return Mathf.Max(Mathf.Max(edge, marks), r < 0.95f ? 0.1f * r * r : 0f);
+            });
+            mark.GetComponent<MeshRenderer>().sharedMaterial = ArSceneBuilder.Unlit("ZoneRing", ring.texture, new Color(0.75f, 0.8f, 0.85f, 0.45f));
+            mark.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            zone.SetActive(false);
+            return zone;
         }
 
         private static T Load<T>(string path) where T : Object
@@ -208,6 +237,13 @@ namespace ARCombatArena.EditorTools
                 capsule.height = 1.24f;
                 capsule.radius = 0.24f;
                 hitbox = capsule;
+                if (kind == EnemyKind.Rival)
+                {
+                    capsule.center = new Vector3(0, 0.92f, 0);
+                    capsule.height = 1.84f;
+                    capsule.radius = 0.27f;
+                    muzzles = new Object[] { model.transform.Find("Body/Hips/Torso/Muzzle") };
+                }
                 if (kind == EnemyKind.Boss) muzzles = new Object[] { Muzzle(model, "Body/Hips/Torso/CannonL", 0.3f), Muzzle(model, "Body/Hips/Torso/CannonR", 0.3f) };
             }
 
@@ -246,7 +282,7 @@ namespace ARCombatArena.EditorTools
             UiFactory.WireArray(enemy, "muzzles", muzzles);
             var data = new SerializedObject(enemy);
             data.FindProperty("kind").intValue = (int)kind;
-            data.FindProperty("chestHeight").floatValue = kind == EnemyKind.Boss ? 1.2f : kind == EnemyKind.Shooter ? 0.97f : 0.8f;
+            data.FindProperty("chestHeight").floatValue = kind == EnemyKind.Rival ? 1.33f : kind == EnemyKind.Boss ? 1.2f : kind == EnemyKind.Shooter ? 0.97f : 0.8f;
             object tuning = EnemyTuning.For(kind); // Boxed, so reflection reads the filled struct.
             foreach (var field in typeof(EnemyTuning).GetFields())
                 data.FindProperty("tuning." + field.Name).floatValue = (float)field.GetValue(tuning);
@@ -707,7 +743,7 @@ namespace ARCombatArena.EditorTools
             var status = UiFactory.Text("Status", wave, 0.05f, 0.08f, 0.95f, 0.44f, "", 22, UiPalette.Cyan, TextAlignmentOptions.Center, true, 2);
             var boss = UiFactory.Rect("BossBar", fightRect, 0.3f, 0.77f, 0.7f, 0.84f);
             var bossGroup = boss.gameObject.AddComponent<CanvasGroup>();
-            UiFactory.Text("BossName", boss, 0, 0.45f, 1, 1, "THE WARDEN", 24, new Color(1f, 0.35f, 0.35f), TextAlignmentOptions.Center, true, 8);
+            var bossName = UiFactory.Text("BossName", boss, 0, 0.45f, 1, 1, "", 24, new Color(1f, 0.35f, 0.35f), TextAlignmentOptions.Center, true, 8);
             var bossFill = Bar("BossHealth", boss, 0, 0.08f, 1, 0.36f, new Color(1f, 0.2f, 0.22f));
 
             var score = Plate("Score", fightRect, 0.67f, 0.88f, 0.84f, 1);
@@ -749,9 +785,13 @@ namespace ARCombatArena.EditorTools
             UiFactory.Text("Label", reload.rectTransform, 0.12f, 0.3f, 0.88f, 0.7f, "RELOAD", 22, UiPalette.Text, TextAlignmentOptions.Center, true, 1);
             var reloadButton = reload.gameObject.AddComponent<Button>();
             reloadButton.targetGraphic = reload;
-            var ammo = Plate("Ammo", fightRect, 0.855f, 0.36f, 1, 0.49f);
-            var ammoText = UiFactory.Text("Loaded", ammo, 0.05f, 0.05f, 0.5f, 0.95f, "", 54, UiPalette.Text, TextAlignmentOptions.Right, true);
-            var reserve = UiFactory.Text("Reserve", ammo, 0.54f, 0.05f, 0.97f, 0.8f, "", 24, UiPalette.Muted, TextAlignmentOptions.Left, true);
+            var ammo = Plate("Ammo", fightRect, 0.8f, 0.36f, 1, 0.53f);
+            var switchButton = ammo.gameObject.AddComponent<Button>();
+            switchButton.targetGraphic = ammo.GetComponent<Image>();
+            switchButton.targetGraphic.raycastTarget = true;
+            var weaponName = UiFactory.Text("WeaponName", ammo, 0.06f, 0.62f, 0.94f, 0.96f, "", 22, UiPalette.Muted, TextAlignmentOptions.Right, true, 2);
+            var ammoText = UiFactory.Text("Loaded", ammo, 0.05f, 0.04f, 0.56f, 0.64f, "", 50, UiPalette.Text, TextAlignmentOptions.Right, true);
+            var reserve = UiFactory.Text("Reserve", ammo, 0.6f, 0.04f, 0.95f, 0.56f, "", 24, UiPalette.Muted, TextAlignmentOptions.Left, true);
 
             var news = UiFactory.Rect("Announcement", fightRect, 0.2f, 0.56f, 0.8f, 0.75f);
             var newsGroup = news.gameObject.AddComponent<CanvasGroup>();
@@ -781,7 +821,7 @@ namespace ARCombatArena.EditorTools
                 ("fight", fight), ("healthFill", healthFill), ("shieldFill", shieldFill), ("healthText", healthText), ("waveText", waveText), ("statusText", status),
                 ("scoreText", scoreText), ("ammoText", ammoText), ("reserveText", reserve), ("reloadRing", progress), ("fireButton", hold), ("reloadButton", reloadButton),
                 ("crosshair", crosshair), ("hitMarker", hitMarker), ("damageFlash", flash), ("damageArrow", damageArrow), ("announcement", newsGroup),
-                ("announcementTitle", newsTitle), ("announcementBody", newsBody), ("bossBar", bossGroup), ("bossFill", bossFill), ("goalArrow", goalArrow));
+                ("announcementTitle", newsTitle), ("announcementBody", newsBody), ("bossBar", bossGroup), ("bossFill", bossFill), ("bossName", bossName), ("switchButton", switchButton), ("weaponName", weaponName), ("goalArrow", goalArrow));
             UiFactory.WireArray(hud, "variantButtons", buttons);
             UiFactory.WireArray(hud, "variantNotes", notes);
             UiFactory.WireArray(hud, "arrows", arrows);

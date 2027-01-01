@@ -37,6 +37,16 @@ namespace ARCombatArena.Combat
         /// <summary>Whether the weak point is exposed.</summary>
         public bool CoreOpen => Alive && role == EnemyRole.PhasedBoss && core != null && Brain.Act == EnemyAct.Recover;
         public Vector3 Core => core != null ? core.transform.position : Chest;
+        /// <summary>0 fights with the player. Everyone else is an opponent of the other sides.</summary>
+        public int Side { get; set; } = 1;
+        public string Name { get; set; }
+        /// <summary>Another fighter it goes for, or null for the player.</summary>
+        public Enemy Foe { get; set; }
+        /// <summary>Nobody is left to fight at the moment.</summary>
+        public bool Aimless { get; set; }
+        /// <summary>A place it must hold, and how far from it is close enough.</summary>
+        public Vector3? Rally { get; set; }
+        public float RallyRadius { get; set; }
         public bool Alive => Vitals != null && Vitals.Alive;
 
         /// <summary>Raised when an attack is carried out; the argument tells whether it is a shot.</summary>
@@ -46,6 +56,12 @@ namespace ARCombatArena.Combat
         public void Begin(EnemyStats stats, double now, bool strafeRight, EnemyRole enemyRole = EnemyRole.Normal)
         {
             role = enemyRole;
+            Side = 1;
+            Name = null;
+            Foe = null;
+            Aimless = false;
+            Rally = null;
+            view.Team = null;
             Stats = stats;
             speed = stats.speed;
             strafeSide = strafeRight ? 1 : -1;
@@ -61,12 +77,13 @@ namespace ARCombatArena.Combat
         public void Tick(double now, float deltaTime, ICombatSpace space, float arenaRadius, IReadOnlyList<Enemy> others)
         {
             Vector3 player = space.Viewer.transform.position;
-            Vector3 toPlayer = Vector3.ProjectOnPlane(player - transform.position, Vector3.up);
+            Vector3 target = Foe != null ? Foe.Chest : Aimless ? space.Arena.position : player;
+            Vector3 toPlayer = Vector3.ProjectOnPlane(target - transform.position, Vector3.up);
             float distance = toPlayer.magnitude;
             bool moved = false;
             if (Alive)
             {
-                if (Brain.Tick(now, distance, CanSee(player), Vitals.Health / Vitals.MaxHealth)) Attacked?.Invoke(this, Brain.Shooting);
+                if (Brain.Tick(now, distance, !Aimless && Sees(target), Vitals.Health / Vitals.MaxHealth)) Attacked?.Invoke(this, Brain.Shooting);
                 if (distance > 0.05f && Brain.Act != EnemyAct.Strike)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toPlayer), TurnDegreesPerSecond * deltaTime);
                 moved = Walk(distance > 0.05f ? toPlayer / distance : transform.forward, distance, deltaTime, player, space, arenaRadius, others);
@@ -90,7 +107,7 @@ namespace ARCombatArena.Combat
             return true;
         }
 
-        private bool CanSee(Vector3 player)
+        public bool Sees(Vector3 player)
         {
             // Furniture and walls hide the player; other robots do not.
             Vector3 from = Chest, way = player - from;
@@ -103,6 +120,8 @@ namespace ARCombatArena.Combat
         {
             Vector3 right = Vector3.Cross(Vector3.up, toPlayer);
             Vector3 wish = toPlayer * Brain.Advance(distance) + right * (Brain.Strafe * strafeSide);
+            if (Rally.HasValue && Brain.Act != EnemyAct.Strike && SafeSpawn.FlatDistance(transform.position, Rally.Value) > RallyRadius)
+                wish = Vector3.ProjectOnPlane(Rally.Value - transform.position, Vector3.up).normalized + wish * 0.3f;
             bool intends = wish.sqrMagnitude > 0.01f;
             foreach (var other in others)
             {

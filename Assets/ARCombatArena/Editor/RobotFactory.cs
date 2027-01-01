@@ -217,7 +217,7 @@ namespace ARCombatArena.EditorTools
             };
         }
 
-        private static void Animate(GameObject root, string robot, Dictionary<string, ClipMaker> clips)
+        internal static void Animate(GameObject root, string robot, Dictionary<string, ClipMaker> clips)
         {
             Directory.CreateDirectory(AnimationDir);
             string path = $"{AnimationDir}/{robot}.controller";
@@ -263,7 +263,7 @@ namespace ARCombatArena.EditorTools
         }
 
         /// <summary>Evenly spaced keys on joint rotations (degrees) and positions (metres).</summary>
-        private sealed class ClipMaker
+        internal sealed class ClipMaker
         {
             private readonly float length;
             private readonly bool loop;

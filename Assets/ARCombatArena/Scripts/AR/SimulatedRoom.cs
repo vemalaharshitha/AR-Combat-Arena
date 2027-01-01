@@ -69,11 +69,14 @@ namespace ARCombatArena.AR
         private void Look()
         {
             Vector2 drag = Vector2.zero;
-            if (Cursor.lockState == CursorLockMode.Locked && Mouse.current != null) drag = Mouse.current.delta.ReadValue();
+            var settings = Core.GameRoot.Instance != null ? Core.GameRoot.Instance.Save.Data.settings : null;
+            float mouse = settings != null ? settings.mouseSensitivity : 1f, touchSpeed = settings != null ? settings.touchSensitivity : 1f;
+            if (Cursor.lockState == CursorLockMode.Locked && Mouse.current != null) drag = Mouse.current.delta.ReadValue() * mouse;
             else if (Touchscreen.current != null)
                 foreach (var touch in Touchscreen.current.touches)
                     // The left side belongs to the stick. Dragging from the FIRE button aims while shooting.
-                    if (touch.press.isPressed && touch.startPosition.ReadValue().x > Screen.width * 0.35f) drag = touch.delta.ReadValue();
+                    if (touch.press.isPressed && touch.startPosition.ReadValue().x > Screen.width * 0.35f) drag = touch.delta.ReadValue() * touchSpeed;
+            if (settings != null && settings.invertLook) drag.y = -drag.y;
             yaw += drag.x * DegreesPerPixel;
             pitch = Mathf.Clamp(pitch - drag.y * DegreesPerPixel, -70f, 70f);
             viewer.transform.rotation = Quaternion.Euler(pitch, yaw, 0);

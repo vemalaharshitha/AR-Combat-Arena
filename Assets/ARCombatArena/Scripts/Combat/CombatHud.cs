@@ -38,6 +38,8 @@ namespace ARCombatArena.Combat
         [SerializeField] private Image reloadRing;
         [SerializeField] private HoldButton fireButton;
         [SerializeField] private Button reloadButton;
+        [SerializeField] private Button switchButton;
+        [SerializeField] private TMP_Text weaponName;
         [SerializeField] private Graphic crosshair;
         [SerializeField] private Graphic hitMarker;
         [SerializeField] private Graphic damageFlash;
@@ -47,16 +49,19 @@ namespace ARCombatArena.Combat
         [SerializeField] private TMP_Text announcementBody;
         [SerializeField] private CanvasGroup bossBar;
         [SerializeField] private RectTransform bossFill;
+        [SerializeField] private TMP_Text bossName;
         [SerializeField] private Image[] arrows;
         [SerializeField] private Image goalArrow;
 
         private float announcementLeft, markerLeft, flashLeft, reloadProgress;
         private Vector3 hurtFrom;
         private SurvivalConfig[] choices;
+        private float nextScroll;
 
         public IReadOnlyList<Button> VariantButtons => variantButtons;
         public HoldButton FireButton => fireButton;
         public Button ReloadButton => reloadButton;
+        public Button SwitchButton => switchButton;
         public bool BriefingVisible => briefing.alpha > 0f;
         public bool FightVisible => fight.alpha > 0f;
         public string Announcement => announcementTitle.text;
@@ -64,6 +69,7 @@ namespace ARCombatArena.Combat
         private void Awake()
         {
             reloadButton.onClick.AddListener(director.Reload);
+            switchButton.onClick.AddListener(director.SwitchWeapon);
             backButton.onClick.AddListener(() => { if (GameRoot.Instance != null) GameRoot.Instance.Game.OpenModeSelect(); });
             director.Announced += OnAnnounced;
             director.HitRobot += destroyed => { markerLeft = 0.16f; hitMarker.color = destroyed ? UiPalette.Orange : Color.white; };
@@ -85,7 +91,6 @@ namespace ARCombatArena.Combat
             var mode = session != null ? session.Mode.Id : GameModeId.SoloSurvival;
             choices = director.Variants.Where(v => v.mode == mode).ToArray();
             backButton.gameObject.SetActive(choices.Length == 0);
-            if (choices.Length == 0) briefingTitle.text = session.Mode.DisplayName.ToUpperInvariant() + " HAS NO FIGHTS YET.";
             const float gap = 0.02f, side = 0.04f;
             float width = (1f - 2f * side - gap * (choices.Length - 1)) / Mathf.Max(1, choices.Length);
             for (int i = 0; i < variantButtons.Length; i++)
@@ -130,7 +135,19 @@ namespace ARCombatArena.Combat
             bool desktop = (keyboard != null && keyboard.spaceKey.isPressed)
                 || (Cursor.lockState == CursorLockMode.Locked && mouse != null && mouse.leftButton.isPressed);
             director.Triggered = playing && (fireButton.Held || desktop);
-            if (playing && keyboard != null && keyboard.rKey.wasPressedThisFrame) director.Reload();
+            if (!playing) return;
+            if (keyboard != null)
+            {
+                if (keyboard.rKey.wasPressedThisFrame) director.Reload();
+                if (keyboard.qKey.wasPressedThisFrame) director.SwitchWeapon();
+                if (keyboard.digit1Key.wasPressedThisFrame) director.SwitchWeapon(0);
+                if (keyboard.digit2Key.wasPressedThisFrame) director.SwitchWeapon(1);
+            }
+            if (mouse != null && Cursor.lockState == CursorLockMode.Locked && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.1f && Time.time > nextScroll)
+            {
+                nextScroll = Time.time + 0.3f; // One turn of the wheel is one change.
+                director.SwitchWeapon();
+            }
         }
 
         private void DrawVitals()
@@ -147,7 +164,9 @@ namespace ARCombatArena.Combat
         {
             var waves = director.Waves;
             Enemy boss = null;
-            foreach (var enemy in director.Enemies) if (enemy.Kind == EnemyKind.Boss && enemy.Alive) boss = enemy;
+            bool duel = director.Match != null && director.Config.rivals == 1;
+            foreach (var enemy in director.Enemies) if (enemy.Alive && (enemy.Kind == EnemyKind.Boss || duel)) boss = enemy;
+            if (boss != null) bossName.text = duel ? boss.Name : director.Config.bossPhases > 1 ? director.Config.displayName.ToUpperInvariant() : "THE WARDEN";
             waveText.text = waves.Number == 0 ? "STAND BY" : Headline();
             statusText.text = Status(boss);
             scoreText.text = director.Score.ToString("N0");
@@ -161,8 +180,10 @@ namespace ARCombatArena.Combat
             switch (config.goal)
             {
                 case FightGoal.Survive: return "HOLD OUT";
+                case FightGoal.Match: return config.everyoneAlone ? $"YOU {director.Match.Points(0)}   BEST {director.Match.BestRival()}" : $"{director.Match.Points(0)}  :  {director.Match.Points(1)}";
                 case FightGoal.RecoverCores: return $"CORES {director.GoalsDone} / {config.goalCount}";
                 case FightGoal.DestroyReactors: return $"REACTORS {director.GoalsDone} / {config.goalCount}";
+                case FightGoal.Training: return $"TRAINING {Mathf.Min(director.GoalsDone + 1, CombatDirector.TrainingSteps)} / {CombatDirector.TrainingSteps}";
                 case FightGoal.Practice: return $"{director.Kills} DOWN";
                 default: return config.bossPhases > 1 ? $"PHASE {director.BossPhase} / {config.bossPhases}" : $"WAVE {director.Waves.Number} / {config.waveCount}";
             }
@@ -175,8 +196,13 @@ namespace ARCombatArena.Combat
             string time = ResultsController.FormatTime(director.Clock);
             if (waves.Number == 0 && config.Endless) return $"STARTS IN {Mathf.CeilToInt((float)waves.BreakLeft(director.Clock))}";
             string left = ResultsController.FormatTime(Mathf.Ceil((float)director.GoalSecondsLeft)) + " LEFT";
+            if (director.PlayerDown) return $"BACK IN {Mathf.CeilToInt((float)director.PlayerBackIn)}";
             switch (config.goal)
             {
+                case FightGoal.Training: return director.Instruction;
+                case FightGoal.Match:
+                    string rule = director.Match.SuddenDeath ? "NEXT POINT WINS" : config.holdZone ? Zone(director.ZoneHolder) : $"FIRST TO {config.targetScore}";
+                    return director.Match.SuddenDeath ? rule : $"{rule}   {left}";
                 case FightGoal.Survive:
                 case FightGoal.DestroyReactors: return left;
                 case FightGoal.RecoverCores:
@@ -189,13 +215,16 @@ namespace ARCombatArena.Combat
                 : waves.Phase == WavePhase.Won ? time : $"{waves.Remaining} LEFT   {time}";
         }
 
+        private static string Zone(int holder) => holder == 0 ? "ZONE: YOURS" : holder == 1 ? "ZONE: RIVALS" : holder == -2 ? "ZONE: CONTESTED" : "ZONE: EMPTY";
+
         private void DrawWeapon()
         {
             var weapon = director.Weapon;
+            weaponName.text = Arsenal.Find(director.WeaponId).Name;
             ammoText.text = weapon.Reloading ? "--" : weapon.Loaded.ToString();
             ammoText.color = weapon.Loaded <= weapon.Capacity / 4 ? UiPalette.Orange : UiPalette.Text;
             reserveText.text = weapon.Reloading ? "RELOADING" : $"/ {weapon.Reserve}";
-            reloadProgress = weapon.Reloading ? reloadProgress + Time.deltaTime / Mathf.Max(0.01f, director.Config.weapon.reloadSeconds) : 0f;
+            reloadProgress = weapon.Reloading ? reloadProgress + Time.deltaTime / Mathf.Max(0.01f, director.WeaponStats.reloadSeconds) : 0f;
             reloadRing.fillAmount = weapon.Reloading ? Mathf.Clamp01(reloadProgress) : 0f;
         }
 
@@ -205,7 +234,7 @@ namespace ARCombatArena.Combat
             announcement.alpha = Mathf.Clamp01(announcementLeft / 0.4f);
             markerLeft -= deltaTime;
             hitMarker.enabled = markerLeft > 0f;
-            crosshair.enabled = director.State == FightState.Fighting;
+            crosshair.enabled = director.State == FightState.Fighting && !director.PlayerDown;
             flashLeft = Mathf.Max(0f, flashLeft - deltaTime);
             var red = damageFlash.color;
             // Low health keeps a faint red edge as a standing warning.
@@ -226,7 +255,7 @@ namespace ARCombatArena.Combat
             int used = 0;
             foreach (var enemy in director.Enemies)
             {
-                if (!enemy.Alive || used >= arrows.Length) continue;
+                if (!enemy.Alive || enemy.Side == 0 || used >= arrows.Length) continue;
                 if (!ScreenEdge.TryPlace(camera.WorldToViewportPoint(enemy.Chest), camera.aspect, out var place, out float degrees)) continue;
                 var arrow = arrows[used++];
                 arrow.enabled = true;
@@ -239,15 +268,21 @@ namespace ARCombatArena.Combat
             for (; used < arrows.Length; used++) arrows[used].enabled = false;
 
             goalArrow.enabled = false;
-            foreach (var objective in director.Objectives)
-            {
-                if (!ScreenEdge.TryPlace(camera.WorldToViewportPoint(objective.Centre), camera.aspect, out var place, out float degrees)) continue;
-                goalArrow.enabled = true;
-                goalArrow.color = GoalGreen;
-                goalArrow.rectTransform.anchoredPosition = Vector2.Scale(place - Vector2.one * 0.5f, size);
-                goalArrow.rectTransform.localRotation = Quaternion.Euler(0, 0, degrees);
-                break;
-            }
+            if (director.HoldingZone) { PointAt(director.Space.Arena.position); return; }
+            foreach (var objective in director.Objectives) if (PointAt(objective.Centre)) break;
+        }
+
+        /// <returns>False when the place is on screen and needs no arrow.</returns>
+        private bool PointAt(Vector3 goal)
+        {
+            var camera = director.Space.Viewer;
+            var size = ((RectTransform)canvas.transform).rect.size;
+            if (!ScreenEdge.TryPlace(camera.WorldToViewportPoint(goal), camera.aspect, out var place, out float degrees)) return false;
+            goalArrow.enabled = true;
+            goalArrow.color = GoalGreen;
+            goalArrow.rectTransform.anchoredPosition = Vector2.Scale(place - Vector2.one * 0.5f, size);
+            goalArrow.rectTransform.localRotation = Quaternion.Euler(0, 0, degrees);
+            return true;
         }
 
         private void OnAnnounced(string title, string body)

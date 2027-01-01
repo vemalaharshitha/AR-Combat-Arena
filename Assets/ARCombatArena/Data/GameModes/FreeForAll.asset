@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 6
   displayName: Free-for-All
-  description: Every player for themselves.
+  description: Three AI operators who fight you and each other. The first to seven
+    wins.
   isMultiplayer: 1
-  isSelectable: 0
+  isSelectable: 1

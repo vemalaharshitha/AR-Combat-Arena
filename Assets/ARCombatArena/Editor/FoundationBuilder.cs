@@ -14,7 +14,7 @@ using UnityEngine.UI;
 namespace ARCombatArena.EditorTools
 {
     /// <summary>
-    /// Creates the Phase 1 data assets, GameRoot prefab and scenes.
+    /// Creates the data assets, GameRoot prefab and scenes.
     /// It overwrites those scenes, so it asks first when run from the menu.
     /// </summary>
     public static class FoundationBuilder
@@ -43,6 +43,7 @@ namespace ARCombatArena.EditorTools
             UiSprites.Generate();
             MenuArt.Generate();
             Surfaces.Generate();
+            HeroFactory.BuildAssets();
             CombatBuilder.BuildAssets();
 
             BuildCatalog();
@@ -67,10 +68,10 @@ namespace ARCombatArena.EditorTools
                 Mode(GameModeId.SoloSurvival, "Solo Survival", "Hold out against escalating waves of machines for as long as you can."),
                 Mode(GameModeId.SoloMissions, "Solo Missions", "Three missions: hold out, recover data cores, or destroy reactors."),
                 Mode(GameModeId.BossBattles, "Boss Battles", "Fight the Warden in three phases and hit its core when it opens."),
-                Mode(GameModeId.PracticeArena, "Practice Arena", "Practise your aim on robots that never attack."),
-                Mode(GameModeId.Duel1v1, "1v1 Duel", "One opponent. One arena.", true),
-                Mode(GameModeId.TeamBattle, "Team Battle", "Squad against squad.", true),
-                Mode(GameModeId.FreeForAll, "Free-for-All", "Every player for themselves.", true)
+                Mode(GameModeId.PracticeArena, "Practice Arena", "Basic training, free practice and a timed accuracy drill."),
+                Mode(GameModeId.Duel1v1, "1v1 Duel", "You against one AI operator. Every kill is a point.", true),
+                Mode(GameModeId.TeamBattle, "Team Battle", "You and two AI allies against three rivals. Eliminate them or hold the zone.", true),
+                Mode(GameModeId.FreeForAll, "Free-for-All", "Three AI operators who fight you and each other. The first to seven wins.", true)
             };
             
             var catalog = LoadOrCreate<GameModeCatalog>(CatalogPath);
@@ -82,7 +83,7 @@ namespace ARCombatArena.EditorTools
         private static GameModeDefinition Mode(GameModeId id, string title, string description, bool multiplayer = false)
         {
             var mode = LoadOrCreate<GameModeDefinition>($"{ModesDir}/{id}.asset");
-            mode.Configure(id, title, description, multiplayer, !multiplayer); // Multiplayer opens in Phase 9.
+            mode.Configure(id, title, description, multiplayer, true);
             EditorUtility.SetDirty(mode);
             return mode;
         }
@@ -160,7 +161,6 @@ namespace ARCombatArena.EditorTools
         private static void BuildMainMenu()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            HeroFactory.BuildAssets();
             StageBuilder.Build();
             StageBuilder.TakeArt();
             UiFactory.EventSystem();
@@ -240,7 +240,7 @@ namespace ARCombatArena.EditorTools
             UiFactory.Text("Armour", loadout.transform, 0.06f, 0.28f, 0.95f, 0.37f, "OPERATOR ARMOUR", 32, UiPalette.Cyan, TextAlignmentOptions.Left, true, 3);
             Row(loadout.transform, "Health", 0.195f, 0.275f).text = fight.player.health.ToString("0");
             Row(loadout.transform, "Shield", 0.115f, 0.195f).text = fight.player.shield.ToString("0");
-            UiFactory.Text("More", loadout.transform, 0.06f, 0.03f, 0.95f, 0.1f, "Standard kit for every mode. More weapons come later.", 20, UiPalette.Muted);
+            UiFactory.Text("More", loadout.transform, 0.06f, 0.03f, 0.95f, 0.1f, "Press Q, or tap the weapon name, to switch in a fight.", 20, UiPalette.Muted);
 
             var controller = new GameObject("MainMenuController").AddComponent<MainMenuController>();
             UiFactory.Wire(controller, ("playButton", play), ("front", frontGroup), ("profileButton", profileButton), ("profileChip", chip), ("chipName", chipName), ("chipXp", chipXp),
@@ -353,7 +353,7 @@ namespace ARCombatArena.EditorTools
         private static void BuildResults()
         {
             NewScreen(out var safe);
-            var heading = UiFactory.Text("Heading", safe, 0.1f, 0.74f, 0.9f, 0.94f, "NO SESSION", 80, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
+            var heading = UiFactory.Text("Heading", safe, 0.1f, 0.74f, 0.9f, 0.94f, "RESULTS", 80, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
             var panel = UiFactory.Rect("Summary", safe, 0.24f, 0.27f, 0.76f, 0.73f);
             UiFactory.Image(panel, UiSprites.Panel, UiPalette.Panel);
             UiFactory.Image(UiFactory.Rect("Outline", panel, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);

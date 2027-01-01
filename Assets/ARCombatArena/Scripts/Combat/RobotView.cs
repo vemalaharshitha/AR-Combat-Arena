@@ -73,6 +73,9 @@ namespace ARCombatArena.Combat
         public event Action<RobotView> Gone;
 
         public string Playing => playing;
+        /// <summary>The colour of its lights in a match, so friend and opponent are easy to tell apart.</summary>
+        public Color? Team { get => team; set { team = value; dirty = true; } }
+        private Color? team;
 
         private struct Slot { public Renderer Renderer; public int Index; public Color Base; public Color Emission; }
 
@@ -192,9 +195,11 @@ namespace ARCombatArena.Combat
             float alert = Mathf.Clamp01(warning * 6f);
             foreach (var slot in slots)
             {
-                if (!active) { slot.Renderer.SetPropertyBlock(null, slot.Index); continue; }
+                bool lit = slot.Emission.maxColorComponent > 0f;
+                var glow = lit && team.HasValue ? team.Value : slot.Emission;
+                if (!active && !(lit && team.HasValue)) { slot.Renderer.SetPropertyBlock(null, slot.Index); continue; }
                 block.SetColor(BaseColor, Color.Lerp(slot.Base, Color.white, flash));
-                block.SetColor(EmissionColor, slot.Emission.maxColorComponent > 0f ? Color.Lerp(slot.Emission, alarm, alert) : slot.Emission);
+                block.SetColor(EmissionColor, lit ? Color.Lerp(glow, alarm, alert) : glow);
                 slot.Renderer.SetPropertyBlock(block, slot.Index);
             }
         }

@@ -103,10 +103,10 @@ namespace ARCombatArena.Tests
             Is(v.Health==0&&v.Shield==0,"stays dead");
         }
 
-        [Test] public void Waves_SpawnEverything_AndWinOnlyWhenTheFinalWaveIsEmpty([Values(true, false)] bool demo)
+        [Test] public void Waves_SpawnEverything_AndWinOnlyWhenTheFinalWaveIsEmpty([Values(true, false)] bool brief)
         {
-            var config = demo ? SurvivalConfig.ProfessorDemo() : SurvivalConfig.Full();
-            Assert.AreEqual(demo ? 3 : 10, config.waveCount);
+            var config = brief ? SurvivalConfig.RapidAssault() : SurvivalConfig.Full();
+            Assert.AreEqual(brief ? 3 : 10, config.waveCount);
             double now = 0;
             var waves = new WaveDirector(config, now);
             Assert.IsFalse(waves.WantsSpawn(now, out _));
@@ -327,8 +327,8 @@ namespace ARCombatArena.Tests
                 var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"{root}Prefabs/Combat/{kind}.prefab");
                 Assert.AreEqual(kind, prefab.GetComponent<Enemy>().Kind);
                 Assert.IsNotEmpty(prefab.GetComponentsInChildren<Collider>());
-                Assert.AreEqual(kind == EnemyKind.Chaser ? 0 : 2, prefab.GetComponent<Enemy>().Muzzles.Count, "Twin cannons on gunner and boss");
-                var glow = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"{root}Art/Materials/Robots/{kind}Glow.mat");
+                Assert.AreEqual(kind == EnemyKind.Chaser ? 0 : kind == EnemyKind.Rival ? 1 : 2, prefab.GetComponent<Enemy>().Muzzles.Count, "Twin cannons on gunner and boss");
+                var glow = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"{root}Art/Materials/{(kind == EnemyKind.Rival ? "Stage" : "Robots")}/{kind}Glow.mat");
                 Assert.IsTrue(glow.IsKeywordEnabled("_EMISSION"), glow.name + " does not glow");
                 var clips = prefab.GetComponent<Animator>().runtimeAnimatorController.animationClips;
                 foreach (var state in RobotAnimation.Required)
@@ -339,7 +339,7 @@ namespace ARCombatArena.Tests
                 }
             }
             Assert.AreEqual(10, UnityEditor.AssetDatabase.LoadAssetAtPath<SurvivalConfig>(root + "Data/Combat/FullSurvival.asset").waveCount);
-            Assert.AreEqual(3, UnityEditor.AssetDatabase.LoadAssetAtPath<SurvivalConfig>(root + "Data/Combat/ProfessorDemo.asset").waveCount);
+            Assert.AreEqual(3, UnityEditor.AssetDatabase.LoadAssetAtPath<SurvivalConfig>(root + "Data/Combat/RapidAssault.asset").waveCount);
         }
     }
 }

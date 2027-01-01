@@ -75,7 +75,8 @@ namespace ARCombatArena.EditorTools
             PlayerSettings.Android.renderOutsideSafeArea = true; // SafeAreaFitter keeps the controls clear of cutouts.
 
             // Windows build: a window with the iPhone 14 Pro Max aspect ratio.
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.SplashScreen.show = false; // The game opens with its own logo.
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultScreenWidth = 1398;
             PlayerSettings.defaultScreenHeight = 645;
             PlayerSettings.resizableWindow = true;

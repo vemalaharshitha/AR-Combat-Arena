@@ -10,22 +10,40 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 35644ed6c713b6e4281827eecb6c1f33, type: 3}
-  m_Name: ProfessorDemo
+  m_Name: FreeForAll
   m_EditorClassIdentifier: ARCombatArena.Combat::ARCombatArena.Combat.SurvivalConfig
-  displayName: Professor Demo
-  description: Three short waves, with the Warden in the last.
-  waveCount: 3
-  firstWaveEnemies: 2
-  extraEnemiesPerWave: 1
+  displayName: Free-for-All
+  description: Three AI operators who also fight each other. First to 7.
+  mode: 6
+  goal: 5
+  goalCount: 0
+  goalSeconds: 240
+  bossPhases: 1
+  robotsPerBossPhase: 2
+  allies: 0
+  rivals: 3
+  targetScore: 7
+  everyoneAlone: 1
+  holdZone: 0
+  respawnSeconds: 3
+  rival:
+    health: 100
+    damage: 9
+    speed: 1.15
+    score: 200
+  waveCount: 1
+  firstWaveEnemies: 3
+  extraEnemiesPerWave: 2
   maxEnemiesPerWave: 20
-  shootersFromWave: 2
-  shooterShare: 0.5
-  bossInFinalWave: 1
-  breakSeconds: 4
+  shootersFromWave: 1
+  shooterShare: 0.33
+  bossInFinalWave: 0
+  bossAlone: 0
+  breakSeconds: 3
   spawnInterval: 1.5
   spawnIntervalPerWave: 0.94
   firstWaveMaxActive: 2
-  maxActive: 3
+  maxActive: 5
   chaser:
     health: 60
     damage: 8
@@ -37,13 +55,13 @@ MonoBehaviour:
     speed: 0.7
     score: 150
   boss:
-    health: 300
-    damage: 12
+    health: 600
+    damage: 20
     speed: 0.55
     score: 2000
   healthGrowthPerWave: 0.12
   damageGrowthPerWave: 0.05
-  waveClearScore: 250
+  waveClearScore: 0
   player:
     health: 100
     shield: 50
@@ -58,4 +76,6 @@ MonoBehaviour:
     reloadSeconds: 1.5
     roundsPerKill: 10
     roundsPerWave: 36
+    pellets: 0
+    spread: 0
   arenaRadius: 2.6

@@ -121,7 +121,7 @@ namespace ARCombatArena.Tests
             }
         }
 
-        [UnityTest] public IEnumerator ProfessorDemo_IsWonFromStartToResults()
+        [UnityTest] public IEnumerator RapidAssault_IsWonFromStartToResults()
         {
             yield return OpenSession();
             yield return EnterRoom();
@@ -147,15 +147,15 @@ namespace ARCombatArena.Tests
                     if (director.State != FightState.Fighting) continue;
                     Assert.IsFalse(director.Waves.Phase == WavePhase.Won);
                 }
-                Assert.Less(director.Clock, 600, "The demo should not take ten minutes");
+                Assert.Less(director.Clock, 600, "The fight should not take ten minutes");
                 yield return null;
                 bool boss = director.Enemies.Any(e => e.Alive && e.Kind == EnemyKind.Boss && e.Brain.Act == EnemyAct.WindUp);
                 bool mixed = director.Enemies.Count(e => e.Alive && e.Brain.Act != EnemyAct.Appear) >= 2;
                 if ((shot == 0 && mixed) || (shot == 1 && boss)) yield return Snapshot.Take(shot++ == 0 ? "Room_Fight" : "Room_Boss");
             }
 
-            Debug.Log($"[Playtest] Demo {director.State} in {director.Clock:F0}s, health {director.Player.Health:F0}, score {director.Score}, kills {director.Kills}, most active {mostActive}");
-            Assert.AreEqual(FightState.Won, director.State, "A careful player should win the demo");
+            Debug.Log($"[Playtest] Rapid Assault {director.State} in {director.Clock:F0}s, health {director.Player.Health:F0}, score {director.Score}, kills {director.Kills}, most active {mostActive}");
+            Assert.AreEqual(FightState.Won, director.State, "A careful player should win it");
             Assert.AreEqual(0, director.Waves.Remaining);
             Assert.AreEqual(0, director.Enemies.Count(e => e.Alive), "Victory needs every robot down");
             Assert.LessOrEqual(mostActive, 3);
@@ -346,7 +346,7 @@ namespace ARCombatArena.Tests
             hud.VariantButtons[1].onClick.Invoke();
             Assert.IsFalse(arHud.Move.gameObject.activeInHierarchy && director.State == FightState.Waiting);
 
-            // The whole demo is played around the table and in front of the wall.
+            // The whole fight is played around the table and in front of the wall.
             var inPlace = new HashSet<Enemy>();
             bool pictured = false;
             while (director.State == FightState.Fighting && director.Waves.Number < 3)

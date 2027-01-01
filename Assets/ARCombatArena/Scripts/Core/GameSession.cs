@@ -15,8 +15,22 @@ namespace ARCombatArena.Core
         /// <summary>What the results screen shows for this kind of fight, such as "Cores recovered" and "3 of 5".</summary>
         public string ProgressLabel;
         public string Progress;
+        /// <summary>Every side and its points, one on each line. Null outside matches.</summary>
+        public string Standings;
         /// <summary>False for practice, which earns no XP and sets no record.</summary>
         public bool Ranked = true;
+        public int Shots;
+        public int Hits;
+        public int Bosses;
+        /// <summary>No health was lost. Shield does not count.</summary>
+        public bool Untouched;
+        public bool Match;
+
+        // Filled in when the session ends.
+        public int XpEarned;
+        public int CreditsEarned;
+        public int LevelReached;
+        public System.Collections.Generic.List<Achievement> Unlocked = new System.Collections.Generic.List<Achievement>();
     }
 
     /// <summary>One play-through, from deployment to the results screen.</summary>
@@ -28,16 +42,18 @@ namespace ARCombatArena.Core
 
         public GameModeDefinition Mode { get; }
         public CombatExperience Experience { get; }
+        public Difficulty Difficulty { get; }
         public SessionOutcome Outcome { get; private set; } = SessionOutcome.InProgress;
         public double DurationSeconds { get; private set; }
 
         /// <summary>How the fight went. Null when the session ended without one.</summary>
         public SessionReport Report { get; set; }
 
-        public GameSession(GameModeDefinition mode, CombatExperience experience, double now)
+        public GameSession(GameModeDefinition mode, CombatExperience experience, double now, Difficulty difficulty = Difficulty.Veteran)
         {
             Mode = mode != null ? mode : throw new ArgumentNullException(nameof(mode));
             Experience = experience;
+            Difficulty = difficulty;
             startTime = now;
         }
 

@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 4
   displayName: 1v1 Duel
-  description: One opponent. One arena.
+  description: You against one AI operator. Every kill is a point.
   isMultiplayer: 1
-  isSelectable: 0
+  isSelectable: 1

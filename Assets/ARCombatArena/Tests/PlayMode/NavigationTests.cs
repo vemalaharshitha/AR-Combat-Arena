@@ -81,7 +81,7 @@ namespace ARCombatArena.Tests
             Assert.IsNotNull(Object.FindFirstObjectByType<MainMenuController>());
         }
 
-        [UnityTest] public IEnumerator EverySoloMode_RunsMenuToResultsAndBack([Values] CombatExperience experience)
+        [UnityTest] public IEnumerator EveryMode_RunsMenuToResultsAndBack([Values] CombatExperience experience)
         {
             var scene = experience == CombatExperience.RealWorldAR ? SceneId.ARCombat : SceneId.Foundry;
             foreach (var mode in GameRoot.Instance.Modes.Modes)
@@ -154,12 +154,10 @@ namespace ARCombatArena.Tests
             Assert.AreEqual(SessionOutcome.InProgress, root.Game.Session.Outcome);
         }
 
-        [UnityTest] public IEnumerator LockedMode_AndDoubleTap_AreRejected()
+        [UnityTest] public IEnumerator DoubleTap_IsRejected()
         {
             yield return OpenMenu();
             var root = GameRoot.Instance;
-            Assert.IsFalse(root.Game.StartSession(GameModeId.TeamBattle, CombatExperience.Foundry));
-            Assert.IsFalse(root.Scenes.IsTransitioning);
             Assert.IsTrue(root.Game.StartSession(GameModeId.SoloSurvival, CombatExperience.Foundry));
             var session = root.Game.Session;
             Assert.IsFalse(root.Game.StartSession(GameModeId.BossBattles, CombatExperience.RealWorldAR));

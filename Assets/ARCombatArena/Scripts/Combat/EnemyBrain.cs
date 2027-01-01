@@ -47,6 +47,8 @@ namespace ARCombatArena.Combat
                     return new EnemyTuning { preferredRange = 2f, shotRange = 4.5f, appearSeconds = 0.8f, windUpSeconds = 0.8f, strikeSeconds = 0.35f, recoverSeconds = 1.6f, strafe = 1f };
                 case EnemyKind.Boss:
                     return new EnemyTuning { preferredRange = 1.4f, meleeRange = 1.6f, shotRange = 5f, appearSeconds = 1.6f, windUpSeconds = 1f, strikeSeconds = 0.5f, recoverSeconds = 1.4f, enrageBelow = 0.5f };
+                case EnemyKind.Rival:
+                    return new EnemyTuning { preferredRange = 2.4f, shotRange = 6f, appearSeconds = 0.8f, windUpSeconds = 0.5f, strikeSeconds = 0.25f, recoverSeconds = 0.8f, strafe = 1f, patrol = 0.35f };
                 default:
                     return new EnemyTuning { preferredRange = 0.9f, meleeRange = 1.1f, appearSeconds = 0.8f, windUpSeconds = 0.6f, strikeSeconds = 0.45f, recoverSeconds = 0.9f };
             }

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace ARCombatArena.UI
 {
-    /// <summary>Phase 1 shell for both gameplay scenes: session, pause and exit. It contains no gameplay.</summary>
+    /// <summary>Session name, pause and exit in both gameplay scenes.</summary>
     public sealed class GameplayShellController : MonoBehaviour
     {
         [SerializeField] private TMP_Text modeLabel;
@@ -26,10 +26,9 @@ namespace ARCombatArena.UI
             ShowPause(false);
             if (GameRoot.Instance == null) return;
             game = GameRoot.Instance.Game;
-            modeLabel.text = game.Session != null ? game.Session.Mode.DisplayName.ToUpperInvariant() : "NO ACTIVE SESSION";
+            modeLabel.text = game.Session != null ? game.Session.Mode.DisplayName.ToUpperInvariant() : "";
             pauseButton.onClick.AddListener(() => game.Pause());
             resumeButton.onClick.AddListener(() => game.Resume());
-            // Nothing can be won yet, so leaving is recorded as abandoned rather than as a victory.
             endButton.onClick.AddListener(() => game.EndSession(SessionOutcome.Abandoned));
             game.StateChanged += OnStateChanged;
         }

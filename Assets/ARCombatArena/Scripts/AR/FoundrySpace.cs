@@ -17,6 +17,7 @@ namespace ARCombatArena.AR
         public Camera Viewer => viewer;
         public bool Ready => room.Entered;
         public float RadiusScale => radiusScale;
+        public bool Virtual => true;
         public bool IsClear(Vector3 spot) => room.IsClear(spot, SurfaceRules.Clearance);
 
         private void Awake() => director.Attach(this);

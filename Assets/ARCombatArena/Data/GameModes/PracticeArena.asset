@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 3
   displayName: Practice Arena
-  description: Practise your aim on robots that never attack.
+  description: Basic training, free practice and a timed accuracy drill.
   isMultiplayer: 0
   isSelectable: 1

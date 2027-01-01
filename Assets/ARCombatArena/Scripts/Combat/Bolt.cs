@@ -17,12 +17,16 @@ namespace ARCombatArena.Combat
         public float Damage { get; private set; }
         public Vector3 Origin { get; private set; }
 
+        /// <summary>The side that fired it.</summary>
+        public int Side { get; private set; }
+
         public enum Result { Flying, HitPlayer, Ended }
 
-        public void Launch(Vector3 from, Vector3 target, float damage)
+        public void Launch(Vector3 from, Vector3 target, float damage, int side = 1)
         {
             Origin = from;
             Damage = damage;
+            Side = side;
             direction = (target - from).normalized;
             age = 0f;
             transform.SetPositionAndRotation(from, Quaternion.LookRotation(direction));
@@ -30,14 +34,21 @@ namespace ARCombatArena.Combat
             trail.Clear();
         }
 
-        public Result Tick(float deltaTime, Vector3 player)
+        /// <summary>Whether the coming step passes this close to a place.</summary>
+        public bool WillTouch(float deltaTime, Vector3 place, float radius)
+        {
+            float along = Mathf.Clamp(Vector3.Dot(place - transform.position, direction), 0f, Speed * deltaTime);
+            return Vector3.Distance(transform.position + direction * along, place) <= radius;
+        }
+
+        public Result Tick(float deltaTime, Vector3 player, bool hitsPlayer = true)
         {
             age += deltaTime;
             Vector3 from = transform.position;
             float length = Speed * deltaTime;
             // Checked along the whole step, so a slow frame cannot carry a bolt through the player.
             float along = Mathf.Clamp(Vector3.Dot(player - from, direction), 0f, length);
-            bool touches = Vector3.Distance(from + direction * along, player) <= HitRadius;
+            bool touches = hitsPlayer && Vector3.Distance(from + direction * along, player) <= HitRadius;
             if (Physics.Raycast(from, direction, out var wall, touches ? along : length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                 && wall.collider.GetComponentInParent<Enemy>() == null) return Result.Ended;
             if (touches) return Result.HitPlayer;

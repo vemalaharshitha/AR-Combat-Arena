@@ -24,14 +24,16 @@ namespace ARCombatArena.Core
 
         public void Load()
         {
-            if (TryRead(path, out var data)) { Data = data; return; }
+            if (TryRead(path, out var data)) { Data = data; Data.profile.Repair(); return; }
             if (TryRead(BackupPath, out data))
             {
                 Debug.LogWarning("[Save] Main save was missing or unreadable; restored the backup.");
                 Data = data;
+                Data.profile.Repair();
                 return;
             }
             Data = new SaveData();
+            Data.profile.Repair();
         }
 
         public bool Save()

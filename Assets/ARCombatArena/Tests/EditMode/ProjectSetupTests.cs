@@ -17,7 +17,7 @@ namespace ARCombatArena.Tests
 {
     public sealed class ProjectSetupTests
     {
-        [Test] public void Catalog_HasEveryModeOnce_AndOnlySoloIsSelectable()
+        [Test] public void Catalog_HasEveryModeOnce_AndAllArePlayable()
         {
             var modes = AssetDatabase.LoadAssetAtPath<GameObject>(FoundationBuilder.GameRootPath).GetComponent<GameRoot>().Modes.Modes;
             CollectionAssert.AreEquivalent(Enum.GetValues(typeof(GameModeId)), modes.Select(m => m.Id).ToArray());
@@ -25,7 +25,7 @@ namespace ARCombatArena.Tests
             {
                 Assert.IsNotEmpty(mode.DisplayName);
                 Assert.IsNotEmpty(mode.Description);
-                Assert.AreEqual(!mode.IsMultiplayer, mode.IsSelectable, mode.DisplayName);
+                Assert.IsTrue(mode.IsSelectable, mode.DisplayName);
             }
         }
 

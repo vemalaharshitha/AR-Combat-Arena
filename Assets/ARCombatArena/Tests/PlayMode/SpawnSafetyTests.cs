@@ -73,6 +73,7 @@ namespace ARCombatArena.Tests
             public Camera Viewer => real.Viewer;
             public bool Ready => real.Ready;
             public float RadiusScale => real.RadiusScale;
+            public bool Virtual => true;
             public bool IsClear(Vector3 spot)
             {
                 if (Free(spot) && real.IsClear(spot)) return true;
