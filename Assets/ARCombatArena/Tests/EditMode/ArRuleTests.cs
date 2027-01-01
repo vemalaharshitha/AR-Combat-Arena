@@ -119,5 +119,18 @@ namespace ARCombatArena.Tests
                 Assert.IsTrue(advice.Add(ArMessages.For(ArPhase.Scanning, 1, problem, 0).body), problem + " needs its own advice");
             Assert.AreEqual(SpotProblem.NotFloor, PlacementRules.Check(Vector3.up, new Vector3(0, 0, 2), Vector3.up, Vector2.one * 2, true));
         }
+
+        [Test] public void TheFoundry_IsOffered_WheneverArIsNotGettingAnywhere()
+        {
+            Assert.IsTrue(ArFlow.OfferFoundry(ArPhase.Unsupported, 0, 0, false));
+            Assert.IsTrue(ArFlow.OfferFoundry(ArPhase.PermissionDenied, 0, 0, false));
+            Assert.IsFalse(ArFlow.OfferFoundry(ArPhase.Checking, 1, 0, false));
+            Assert.IsTrue(ArFlow.OfferFoundry(ArPhase.Checking, ArFlow.StartTakesTooLongAfter, 0, false), "The camera never started");
+            Assert.IsFalse(ArFlow.OfferFoundry(ArPhase.Scanning, 60, 2, false), "Surfaces were found");
+            Assert.IsTrue(ArFlow.OfferFoundry(ArPhase.Scanning, ArFlow.NoFloorAfter, 0, false));
+            Assert.IsFalse(ArFlow.OfferFoundry(ArPhase.TrackingLost, 5, 0, false));
+            Assert.IsTrue(ArFlow.OfferFoundry(ArPhase.TrackingLost, 12, 0, true));
+            Assert.IsFalse(ArFlow.OfferFoundry(ArPhase.Active, 999, 0, false));
+        }
     }
 }

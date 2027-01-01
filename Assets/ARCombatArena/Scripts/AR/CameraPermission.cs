@@ -42,7 +42,9 @@ namespace ARCombatArena.AR
         }
 #else
         // The Editor's simulated rooms and Windows builds use no camera.
-        public static CameraAccess Current => CameraAccess.Allowed;
+        /// <summary>Lets a test refuse the camera. It does not exist on phones.</summary>
+        public static CameraAccess? Pretend;
+        public static CameraAccess Current => Pretend ?? CameraAccess.Allowed;
         public static void Request() { }
         public static void OpenSettings() { }
 #endif

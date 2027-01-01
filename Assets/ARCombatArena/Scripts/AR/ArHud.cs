@@ -1,4 +1,5 @@
 using ARCombatArena.Combat;
+using ARCombatArena.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,20 +21,28 @@ namespace ARCombatArena.AR
         [SerializeField] private Button action;
         [SerializeField] private TMP_Text actionLabel;
         [SerializeField] private Button move;
+        [SerializeField] private Button foundry;
+
+        private ArPhase shownPhase;
+        private float phaseStart;
 
         public Button Action => action;
         public Button Move => move;
+        public Button Foundry => foundry;
         public string Title => title.text;
 
         private void Awake()
         {
             action.onClick.AddListener(OnAction);
             move.onClick.AddListener(() => session.Rescan());
+            foundry.onClick.AddListener(() => GameRoot.Instance.Game.ContinueInFoundry());
+            phaseStart = Time.unscaledTime;
         }
 
         private void Update()
         {
             var phase = session.Phase;
+            if (phase != shownPhase) { shownPhase = phase; phaseStart = Time.unscaledTime; }
             bool active = phase == ArPhase.Active || space.Simulated;
             panel.alpha = Mathf.MoveTowards(panel.alpha, active ? 0f : 1f, Time.unscaledDeltaTime * 5f);
             panel.interactable = panel.blocksRaycasts = !active;
@@ -47,9 +56,20 @@ namespace ARCombatArena.AR
 
             string label = LabelFor(phase);
             action.gameObject.SetActive(label != null);
+            bool offer = ArFlow.OfferFoundry(phase, Time.unscaledTime - phaseStart, count, session.OfferRescan)
+                && GameRoot.Instance != null && GameRoot.Instance.Game.Session != null;
+            foundry.gameObject.SetActive(offer);
+            Spread((RectTransform)action.transform, offer, 0.04f, 0.48f);
+            Spread((RectTransform)foundry.transform, label != null, 0.52f, 0.96f);
             if (label == null) return;
             actionLabel.text = label;
             action.interactable = phase != ArPhase.Scanning || placer.CanPlace;
+        }
+
+        private static void Spread(RectTransform button, bool shared, float left, float right)
+        {
+            button.anchorMin = new Vector2(shared ? left : 0.27f, button.anchorMin.y);
+            button.anchorMax = new Vector2(shared ? right : 0.73f, button.anchorMax.y);
         }
 
         private string LabelFor(ArPhase phase)

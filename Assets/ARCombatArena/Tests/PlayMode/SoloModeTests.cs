@@ -325,5 +325,59 @@ namespace ARCombatArena.Tests
             Assert.AreEqual(FightState.Won, director.State);
             yield return Results(SessionOutcome.Completed, "Wave reached");
         }
+
+        // ---- When the camera or AR cannot be used ----
+
+        private IEnumerator ExpectFoundry(GameModeId mode)
+        {
+            var hudAr = Object.FindFirstObjectByType<ArHud>();
+            yield return WaitFor(() => hudAr.Foundry.gameObject.activeInHierarchy, 20, "the Foundry offer");
+            yield return Snapshot.Take("Fallback_" + Object.FindFirstObjectByType<ArSessionController>().Phase);
+            hudAr.Foundry.onClick.Invoke();
+            hudAr.Foundry.onClick.Invoke(); // A double tap must not matter.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == nameof(SceneId.Foundry) && !GameRoot.Instance.Scenes.IsTransitioning, 20, "the Foundry");
+            var session = GameRoot.Instance.Game.Session;
+            Assert.AreEqual(mode, session.Mode.Id, "The chosen mode is kept");
+            Assert.AreEqual(CombatExperience.Foundry, session.Experience);
+            Assert.AreEqual(GameState.Playing, GameRoot.Instance.Game.State);
+            Assert.AreEqual(CombatExperience.RealWorldAR, GameRoot.Instance.Save.Data.lastExperience, "AR is still the player's choice next time");
+            hud = Object.FindFirstObjectByType<CombatHud>();
+            director = Object.FindFirstObjectByType<CombatDirector>();
+            yield return WaitFor(() => hud.BriefingVisible, 5, "briefing");
+            hud.VariantButtons.First(b => b.gameObject.activeInHierarchy).onClick.Invoke();
+            Assert.AreEqual(FightState.Fighting, director.State);
+        }
+
+        private static IEnumerator OpenAr(GameModeId mode)
+        {
+            while (GameRoot.Instance.Scenes.IsTransitioning) yield return null;
+            Assert.IsTrue(GameRoot.Instance.Game.StartSession(mode, CombatExperience.RealWorldAR));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == nameof(SceneId.ARCombat) && !GameRoot.Instance.Scenes.IsTransitioning, 20, "AR");
+        }
+
+        [UnityTest] public IEnumerator WithoutAr_TheModeContinuesInTheFoundry()
+        {
+            yield return OpenAr(GameModeId.BossBattles);
+            yield return ExpectFoundry(GameModeId.BossBattles);
+            Assert.IsFalse(GameRoot.Instance.Game.ContinueInFoundry(), "It is already there");
+        }
+
+        [UnityTest] public IEnumerator CameraRefused_TheModeContinuesInTheFoundry()
+        {
+            CameraPermission.Pretend = CameraAccess.Refused;
+            var phone = new FakeArDevice();
+            try
+            {
+                yield return OpenAr(GameModeId.SoloMissions);
+                var session = Object.FindFirstObjectByType<ArSessionController>();
+                yield return WaitFor(() => session.Phase == ArPhase.PermissionDenied, 5, "refusal");
+                yield return ExpectFoundry(GameModeId.SoloMissions);
+            }
+            finally
+            {
+                CameraPermission.Pretend = null;
+                phone.Dispose();
+            }
+        }
     }
 }

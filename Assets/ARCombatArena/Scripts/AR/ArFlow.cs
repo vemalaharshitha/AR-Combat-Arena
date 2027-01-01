@@ -22,6 +22,23 @@ namespace ARCombatArena.AR
         public const double RecoveredAfterSeconds = 0.5;
         public const double OfferRescanAfterSeconds = 10.0;
 
+        public const double StartTakesTooLongAfter = 12.0;
+        public const double NoFloorAfter = 30.0;
+
+        /// <summary>Whether to offer the virtual Foundry, because AR cannot be used or is not getting anywhere.</summary>
+        public static bool OfferFoundry(ArPhase phase, double secondsInPhase, int surfaces, bool offerRescan)
+        {
+            switch (phase)
+            {
+                case ArPhase.Unsupported:
+                case ArPhase.PermissionDenied: return true;
+                case ArPhase.Checking: return secondsInPhase >= StartTakesTooLongAfter;
+                case ArPhase.Scanning: return surfaces == 0 && secondsInPhase >= NoFloorAfter;
+                case ArPhase.TrackingLost: return offerRescan;
+                default: return false;
+            }
+        }
+
         private ArPhase phaseBeforeLoss;
         private double unstableSince = -1;
         private double lostAt;

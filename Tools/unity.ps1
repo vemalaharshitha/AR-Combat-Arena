@@ -1,6 +1,7 @@
 # Runs one Unity batch step for this project. Close the project in the Unity Editor first.
 # Usage: powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Step EditMode
-param([Parameter(Mandatory)][ValidateSet('Foundation','EditMode','PlayMode','Windows','iOS','Android')][string]$Step)
+# -Filter runs only tests whose name matches, for quick checks. Run everything before a build.
+param([Parameter(Mandatory)][ValidateSet('Foundation','EditMode','PlayMode','Windows','iOS','Android')][string]$Step, [string]$Filter)
 $root = Split-Path $PSScriptRoot -Parent
 $version = ((Get-Content "$root\ProjectSettings\ProjectVersion.txt")[0] -split ': ')[1]
 $editor = "C:\Program Files\Unity\Hub\Editor\$version\Editor\Unity.exe"
@@ -14,7 +15,7 @@ $action = switch ($Step) {
   'Windows'    { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.Windows' }
   'iOS'        { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.ExportIOS' }
   'Android'    { '-quit -executeMethod ARCombatArena.EditorTools.BuildTool.Android' }
-  default      { "-runTests -testPlatform $Step -testResults `"$xml`"" }
+  default      { "-runTests -testPlatform $Step -testResults `"$xml`"" + $(if ($Filter) { " -testFilter `"$Filter`"" }) }
 }
 if ($Step -eq 'Android') {
   # Gradle cannot open its local socket under AppData when this runs inside the Claude desktop app.

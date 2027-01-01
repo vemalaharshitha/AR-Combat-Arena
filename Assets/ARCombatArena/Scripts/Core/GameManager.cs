@@ -59,6 +59,16 @@ namespace ARCombatArena.Core
             return true;
         }
 
+        /// <summary>Continues an AR session in the virtual Foundry, in the same mode, when the camera or AR cannot be used.</summary>
+        public bool ContinueInFoundry()
+        {
+            if (Session == null || Session.Experience != CombatExperience.RealWorldAR || Session.Outcome != SessionOutcome.InProgress) return false;
+            if (State != GameState.Playing || !Go(SceneId.Foundry)) return false;
+            // The saved choice stays Real-World AR, because the problem may be gone next time.
+            Session = new GameSession(Session.Mode, CombatExperience.Foundry, Time.realtimeSinceStartupAsDouble);
+            return true;
+        }
+
         public bool EndSession(SessionOutcome outcome)
         {
             if (!Go(SceneId.Results)) return false;
