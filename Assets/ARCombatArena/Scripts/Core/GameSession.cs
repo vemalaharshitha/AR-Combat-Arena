@@ -49,6 +49,9 @@ namespace ARCombatArena.Core
         /// <summary>How the fight went. Null when the session ended without one.</summary>
         public SessionReport Report { get; set; }
 
+        /// <summary>Called when the session ends, so that the report holds the final numbers however it ended.</summary>
+        public Action Reporting { get; set; }
+
         public GameSession(GameModeDefinition mode, CombatExperience experience, double now, Difficulty difficulty = Difficulty.Veteran)
         {
             Mode = mode != null ? mode : throw new ArgumentNullException(nameof(mode));
@@ -72,6 +75,8 @@ namespace ARCombatArena.Core
             if (outcome == SessionOutcome.InProgress) throw new ArgumentException("A session cannot end in progress.", nameof(outcome));
             if (Outcome != SessionOutcome.InProgress) return false;
             Resume(now);
+            Reporting?.Invoke();
+            Reporting = null;
             Outcome = outcome;
             DurationSeconds = Math.Max(0, now - startTime - pausedTotal);
             return true;

@@ -134,7 +134,8 @@ namespace ARCombatArena.Combat
             State = FightState.Fighting;
             BossPhase = config.bossPhases > 1 ? 1 : 0;
             Announced?.Invoke("GET READY", Briefing(config));
-            if (Unranked) Report(); // Practice ends from the pause menu, so its results are always up to date.
+            // A fight can also end from the pause menu, so the session asks for the numbers when it ends.
+            if (GameRoot.Instance != null && GameRoot.Instance.Game.Session != null) GameRoot.Instance.Game.Session.Reporting = Report;
             return true;
         }
 
@@ -259,7 +260,6 @@ namespace ARCombatArena.Combat
             if (!anyHit) return;
             Hits++;
             HitRobot?.Invoke(anyDown);
-            if (Unranked) Report();
         }
 
         /// <returns>True when it hit something that can be destroyed.</returns>
@@ -601,7 +601,6 @@ namespace ARCombatArena.Combat
         {
             var game = GameRoot.Instance != null ? GameRoot.Instance.Game : null;
             if (game == null || game.Session == null) return;
-            Report();
             game.EndSession(State == FightState.Won ? SessionOutcome.Completed : SessionOutcome.Defeated);
         }
     }

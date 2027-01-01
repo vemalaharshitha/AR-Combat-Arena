@@ -86,7 +86,7 @@ namespace ARCombatArena.Core
         public void RecordReport(GameSession session)
         {
             var report = session.Report;
-            if (report == null || !report.Ranked) return;
+            if (report == null || !report.Ranked || session.Outcome == SessionOutcome.Abandoned) return; // Leaving early earns nothing.
             int xpBefore = totalXp, creditsBefore = credits;
             report.IsBest = RecordScore(report.Score);
             credits += totalXp - xpBefore;

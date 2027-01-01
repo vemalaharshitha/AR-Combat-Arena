@@ -332,6 +332,33 @@ namespace ARCombatArena.Tests
             Assert.IsFalse(director.Audio.Played.TryGetValue(CombatSound.Reload, out int reloads) && reloads > 0, "Nothing was reloaded");
         }
 
+        // The player has extra health: this proves that each fight can be finished and won, not that its difficulty is right.
+        [UnityTest, Timeout(300000)] public IEnumerator TheHardestFights_CanBeWon([Values("Warden Prime", "Full Survival", "Champion", "Elimination", "Free-for-All")] string name, [Values] CombatExperience place)
+        {
+            var mode = name == "Warden Prime" ? GameModeId.BossBattles : name == "Full Survival" ? GameModeId.SoloSurvival : name == "Champion" ? GameModeId.Duel1v1 : name == "Elimination" ? GameModeId.TeamBattle : GameModeId.FreeForAll;
+            yield return Open(mode, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == name));
+            config.player.health = 1000000f;
+            Assert.IsTrue(director.Begin(config));
+            var eye = director.Space.Viewer.transform;
+            for (int i = 0; director.State == FightState.Fighting; i++)
+            {
+                var foe = director.Enemies.Where(e => e.Alive && e.Side != 0).OrderBy(e => (e.Sees(eye.position) ? 0 : 50) + Vector3.Distance(eye.position, e.Chest)).FirstOrDefault();
+                director.Triggered = foe != null;
+                if (foe != null) eye.rotation = Quaternion.LookRotation((foe.CoreOpen ? foe.Core : foe.Chest) - eye.position);
+                director.Step(Tick);
+                Assert.Less(director.Clock, 900, "The fight never ended");
+                if (i % 30 == 0) yield return null;
+            }
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.Greater(director.Kills, 0);
+            if (name == "Warden Prime") Assert.AreEqual(3, director.BossPhase);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == nameof(SceneId.Results), 20, "results");
+            Assert.AreEqual(SessionOutcome.Completed, GameRoot.Instance.Game.Session.Outcome);
+            var report = GameRoot.Instance.Game.Session.Report;
+            Debug.Log($"[Playtest] {place} {name}: won, {report.ProgressLabel} {report.Progress}, kills {report.Kills}, {report.Seconds:F0}s");
+        }
+
         [UnityTest] public IEnumerator SurvivalWarden_HasNoArmour()
         {
             yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
@@ -465,8 +492,97 @@ namespace ARCombatArena.Tests
             }
             Assert.AreEqual(FightState.Fighting, director.State, "There is no time limit");
             Assert.Greater(director.Weapon.Loaded + director.Weapon.Reserve, 0, "Ammunition does not run out");
+            // Shots into the air after the last hit, and the time, count in the results as well.
+            director.Space.Viewer.transform.rotation = Quaternion.LookRotation(Vector3.up);
+            int hits = director.Hits, before = director.Shots;
+            director.Triggered = true;
+            for (int i = 0; i < 90; i++) director.Step(Tick);
+            director.Triggered = false;
+            Assert.AreEqual(hits, director.Hits);
+            Assert.Greater(director.Shots, before);
+            int shots = director.Shots;
+            double clock = director.Clock;
             Object.FindFirstObjectByType<GameplayShellController>().EndButton.onClick.Invoke();
             yield return Results(SessionOutcome.Abandoned, "Accuracy");
+            var report = GameRoot.Instance.Game.Session.Report;
+            Assert.AreEqual(shots, report.Shots);
+            Assert.AreEqual(hits, report.Hits);
+            Assert.AreEqual(clock, report.Seconds, 0.5);
+        }
+
+        // Follows the numbers of a real fight to the results screen, the profile and the saved file.
+        [UnityTest] public IEnumerator AFight_PaysXpAndCredits_AndRecordsEveryShot([Values(true, false)] bool win)
+        {
+            yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Rapid Assault"));
+            config.player.health = 100000f;
+            if (!win) { config.goal = FightGoal.DestroyReactors; config.goalCount = 3; config.goalSeconds = 20f; } // Never shot at, so the time runs out.
+            var profile = GameRoot.Instance.Save.Data.profile;
+            int xp = profile.totalXp, credits = profile.credits, best = profile.bestScore, destroyed = profile.kills, shots = profile.shots, hits = profile.hits, wins = profile.wins, played = profile.sessionsPlayed;
+            int fired = 0, hit = 0;
+            director.HitRobot += _ => hit++;
+            Assert.IsTrue(director.Begin(config));
+            for (int i = 0; director.State == FightState.Fighting; i++)
+            {
+                Aim(false);
+                int loaded = director.Shots;
+                director.Step(Tick);
+                fired += director.Shots - loaded;
+                Assert.Less(director.Clock, 300);
+                if (i % 60 != 0) continue;
+                director.Triggered = false;
+                yield return null;
+            }
+            Assert.AreEqual(win ? FightState.Won : FightState.Lost, director.State);
+            int score = director.Score, kills = director.Kills;
+            Assert.Greater(score, 0);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == nameof(SceneId.Results), 20, "results");
+            yield return null;
+            var report = GameRoot.Instance.Game.Session.Report;
+            Assert.AreEqual(win ? SessionOutcome.Completed : SessionOutcome.Defeated, GameRoot.Instance.Game.Session.Outcome);
+            Assert.AreEqual(score, report.Score);
+            Assert.AreEqual(kills, report.Kills);
+            Assert.AreEqual(fired, report.Shots, "Every shot is counted");
+            Assert.AreEqual(hit, report.Hits, "Every hit is counted");
+            int rewards = report.Unlocked.Sum(u => u.Reward);
+            Assert.AreEqual(score / 10, report.XpEarned);
+            Assert.AreEqual(score / 10 + rewards, report.CreditsEarned);
+            CollectionAssert.AreEqual(
+                new[] { xp + score / 10, credits + score / 10 + rewards, Mathf.Max(best, score), destroyed + kills, shots + fired, hits + hit, wins + (win ? 1 : 0), played + 1 },
+                new[] { profile.totalXp, profile.credits, profile.bestScore, profile.kills, profile.shots, profile.hits, profile.wins, profile.sessionsPlayed });
+            var texts = Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None).Select(x => x.text).ToArray();
+            foreach (string shown in new[] { score.ToString("N0"), "+" + report.XpEarned.ToString("N0"), "+" + report.CreditsEarned.ToString("N0"), kills.ToString(), $"{100f * hit / fired:0}%" })
+                CollectionAssert.Contains(texts, shown, "The results screen shows it");
+            StringAssert.Contains($"\"totalXp\": {profile.totalXp}", System.IO.File.ReadAllText(System.IO.Path.Combine(Application.persistentDataPath, "save.json")), "It is saved");
+        }
+
+        [UnityTest] public IEnumerator EndingAMissionEarly_ShowsWhatHappened_AndEarnsNothing()
+        {
+            yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Full Survival"));
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            for (int i = 0; i < 30 * 120 && director.Kills < 3; i++)
+            {
+                Aim(false);
+                director.Step(Tick);
+                if (i % 60 == 0) yield return null;
+            }
+            Assert.GreaterOrEqual(director.Kills, 3);
+            director.Triggered = false;
+            int kills = director.Kills, score = director.Score;
+            var profile = GameRoot.Instance.Save.Data.profile;
+            int xp = profile.totalXp, credits = profile.credits, best = profile.bestScore, destroyed = profile.kills;
+            Object.FindFirstObjectByType<GameplayShellController>().EndButton.onClick.Invoke();
+            yield return Results(SessionOutcome.Abandoned, "Wave reached");
+            var report = GameRoot.Instance.Game.Session.Report;
+            Assert.AreEqual(kills, report.Kills);
+            Assert.AreEqual(score, report.Score);
+            Assert.Greater(report.Seconds, 1);
+            var results = Object.FindFirstObjectByType<ResultsController>();
+            Assert.AreEqual("MISSION ENDED", results.Heading);
+            StringAssert.Contains("ended this mission early", results.Details);
+            CollectionAssert.AreEqual(new[] { xp, credits, best, destroyed }, new[] { profile.totalXp, profile.credits, profile.bestScore, profile.kills });
         }
 
         [UnityTest] public IEnumerator Foundry_IsPlayable_FromFirstWaveToTheWarden()

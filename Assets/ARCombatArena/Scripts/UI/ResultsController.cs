@@ -73,6 +73,7 @@ namespace ARCombatArena.UI
             lines.AddRange(report.Unlocked.Select(a => $"<color=#D99A55>{a.Title}</color>  +{a.Reward} credits"));
             if (!string.IsNullOrEmpty(report.Standings)) lines.AddRange(report.Standings.Split('\n'));
             if (!report.Ranked) lines.Add("Practice earns no XP and sets no record.");
+            else if (session.Outcome == SessionOutcome.Abandoned) lines.Add("You ended this mission early, so it earns no XP or credits.");
             if (lines.Count == 0) lines.Add(won ? "Every win counts towards your achievements." : "Your XP and credits are kept. Try again, or choose another difficulty.");
             details.text = string.Join("\n", lines);
         }
