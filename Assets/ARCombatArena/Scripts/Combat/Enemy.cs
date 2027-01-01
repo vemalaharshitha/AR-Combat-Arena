@@ -26,6 +26,8 @@ namespace ARCombatArena.Combat
         private EnemyRole role;
         private float speed;
         private int strafeSide = 1;
+        private int detour; // Which way round an obstacle: -1 left, 1 right, 0 none.
+        private float clearFor;
 
         public EnemyKind Kind => kind;
         public RobotView View => view;
@@ -65,6 +67,8 @@ namespace ARCombatArena.Combat
             Stats = stats;
             speed = stats.speed;
             strafeSide = strafeRight ? 1 : -1;
+            detour = 0;
+            clearFor = 0f;
             Vitals = new Vitals(stats.health);
             Brain = new EnemyBrain(tuning.As(role), now);
             Brain.ActChanged += act => { if (act == EnemyAct.WindUp) WarningStarted?.Invoke(this); };
@@ -132,12 +136,44 @@ namespace ARCombatArena.Combat
             }
             if (Brain.Act == EnemyAct.Appear || wish.sqrMagnitude < 0.01f) return false;
             Vector3 step = Vector3.ClampMagnitude(wish, 1f) * (speed * deltaTime);
-            if (TryStep(step, player, space, arenaRadius)) return true;
-            // Blocked: slide around the obstacle, and strafe the other way next time.
+            if (TryStep(step, player, space, arenaRadius))
+            {
+                clearFor += deltaTime;
+                if (clearFor > 0.3f) detour = 0; // Past the obstacle.
+                return true;
+            }
             if (!intends) return false;
-            strafeSide = -strafeSide;
-            Vector3 side = right * (strafeSide * speed * deltaTime);
-            return TryStep(side + step * 0.3f, player, space, arenaRadius) || TryStep(-side + step * 0.3f, player, space, arenaRadius);
+            // Blocked: go round by the shorter way and keep to it. Changing sides each time would hold the robot in one place.
+            clearFor = 0f;
+            if (Brain.Strafe != 0f) strafeSide = -strafeSide;
+            if (detour == 0) detour = ShorterWay(right, toPlayer, space, arenaRadius);
+            for (int i = 0; i < 2; i++, detour = -detour)
+            {
+                Vector3 side = right * (detour * speed * deltaTime);
+                // The player is ahead, so straight sideways is a circle that leads into a flat wall; then a little backwards helps.
+                foreach (float lean in new[] { 0.3f, 0f, -0.3f, -0.7f })
+                    if (TryStep(side + step * lean, player, space, arenaRadius)) return true;
+            }
+            return false;
+        }
+
+        // Feels along both sides of the obstacle for the first place where the way ahead is open.
+        private int ShorterWay(Vector3 right, Vector3 ahead, ICombatSpace space, float arenaRadius)
+        {
+            bool leftOpen = true, rightOpen = true;
+            for (float reach = 0.25f; reach <= 5f && (leftOpen || rightOpen); reach += 0.25f)
+                foreach (int side in new[] { strafeSide, -strafeSide })
+                {
+                    if (!(side > 0 ? rightOpen : leftOpen)) continue;
+                    Vector3 spot = transform.position + right * (side * reach) - ahead * (reach * 0.3f);
+                    if (!space.IsClear(spot) || SafeSpawn.FlatDistance(spot, space.Arena.position) > arenaRadius)
+                    {
+                        if (side > 0) rightOpen = false; else leftOpen = false;
+                        continue;
+                    }
+                    if (space.IsClear(spot + ahead * (reach * 0.3f + 0.4f))) return side;
+                }
+            return strafeSide;
         }
 
         private bool TryStep(Vector3 step, Vector3 player, ICombatSpace space, float arenaRadius)

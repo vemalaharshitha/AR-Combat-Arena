@@ -175,6 +175,47 @@ namespace ARCombatArena.Tests
             yield return Results(SessionOutcome.Completed, "Boss phase");
         }
 
+        // A boss once stood behind a barrier for a whole fight, never attacked, and so never opened its core.
+        [UnityTest] public IEnumerator NoRobotGetsStuckBehindCover([Values(EnemyKind.Chaser, EnemyKind.Shooter, EnemyKind.Boss)] EnemyKind kind, [Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.SoloSurvival, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Full Survival"));
+            config.player.health = 100000f;
+            config.waveCount = config.firstWaveEnemies = config.shootersFromWave = 1;
+            config.shooterShare = kind == EnemyKind.Shooter ? 1f : 0f;
+            Assert.IsTrue(director.Begin(config));
+            Enemy robot = null;
+            for (int i = 0; i < 3000 && robot == null; i++)
+            {
+                if (kind == EnemyKind.Boss) Aim(false); // It comes once the rest of its wave is gone.
+                director.Step(Tick);
+                robot = director.Enemies.FirstOrDefault(e => e.Alive && e.Kind == kind);
+            }
+            director.Triggered = false;
+            for (int i = 0; i < 90; i++) director.Step(Tick);
+            Assert.IsNotNull(robot);
+            var centre = director.Space.Arena.position;
+            var eye = director.Space.Viewer.transform;
+            int tried = 0;
+            // The player stands still on one side; the robot starts from every open place around the arena.
+            for (int angle = 0; angle < 360; angle += 30)
+            {
+                var start = centre + Quaternion.Euler(0, angle, 0) * Vector3.forward * (director.Radius * 0.92f);
+                if (!director.Space.IsClear(start) || SafeSpawn.FlatDistance(start, eye.position) < 2f) continue;
+                robot.transform.position = start;
+                tried++;
+                bool attacked = false;
+                void Saw(EnemyAct act) => attacked |= act == EnemyAct.Strike;
+                robot.Brain.ActChanged += Saw;
+                float began = (float)director.Clock;
+                while (!attacked && director.Clock - began < 25f) director.Step(Tick);
+                robot.Brain.ActChanged -= Saw;
+                Assert.IsTrue(attacked, $"{kind} from {angle} degrees never attacked; it is at {robot.transform.position - centre}");
+                yield return null;
+            }
+            Assert.Greater(tried, 3);
+        }
+
         [UnityTest] public IEnumerator SurvivalWarden_HasNoArmour()
         {
             yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
