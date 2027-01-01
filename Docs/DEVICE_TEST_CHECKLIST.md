@@ -116,4 +116,6 @@ Reported by the user as passed, without further details.
 ### Round 3, Android, 2027-01-01
 The final version. The user reported "It works well". Which modes were played, the phone model, speed and heat were not given.
 
+Later the same day the user sent a photo of an Android device showing AR IS NOT AVAILABLE after choosing Real-World AR. Model not given; it is not known whether it is the device used in rounds 1 and 2.
+
 The boxes above stay open where an item asks for a measurement or was not part of this round. Nothing has been tested on the iPhone.

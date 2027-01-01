@@ -2,7 +2,7 @@
 
 About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor and good light.
 
-**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) was checked in detail on the phone; it has Solo Survival only. The new version has all seven modes, the Foundry, a shop, a loadout and a new design. The new one was reported to work well on the phone. Play through the exact modes you plan to show once before the demo.
+**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) was checked in detail on the phone; it has Solo Survival only. The new version has all seven modes, the Foundry, a shop, a loadout and a new design. The new one was reported to work well, but Real-World AR did not start on one Android device. Use a device that supports ARCore to show AR. Play through the exact modes you plan to show once before the demo.
 
 ## The day before
 - [ ] Play Rapid Assault once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.

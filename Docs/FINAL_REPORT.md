@@ -6,7 +6,7 @@ Code: commit `5fd6324`. Unity 6000.3.26f1 on Windows 11. All three builds come f
 | --- | --- |
 | 7 game modes, 15 fights, 2 battlefields | Implemented, automated tests passed |
 | Windows | Build verified, played with mouse and keyboard |
-| Android | Build verified (file checks). The user installed it on an Android phone and reported "It works well"; phone model and details not given |
+| Android | Build verified (file checks). The user installed it on an Android phone and reported "It works well". **Later the same day they sent a photo of an Android device showing AR IS NOT AVAILABLE: Real-World AR did not start there.** Model not given yet |
 | iPhone | **Xcode export only.** Not compiled, signed or installed; no iPhone has been used |
 | Online multiplayer | Does not exist. Opponents and teammates are AI operators |
 
@@ -85,6 +85,7 @@ The player's save was backed up before play and put back afterwards; its checksu
 
 ## Known issues
 
+- Real-World AR needs a device that supports ARCore. On the device in the user's photo it did not start; the Foundry and the training room are offered instead. AR in this version is therefore not yet confirmed on any phone.
 - The phone result is a general one: the user reported that the game works well. Tracking, touch controls, speed, heat and vibration were not reported one by one or measured.
 - Sounds play at the right events, but nobody has judged them by ear.
 - Difficulty has not been tried with real players.
