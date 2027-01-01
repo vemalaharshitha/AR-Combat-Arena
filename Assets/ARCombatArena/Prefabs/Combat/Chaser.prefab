@@ -10541,6 +10541,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Combat::ARCombatArena.Combat.RobotView
   hitSparks: {fileID: 3303478591345084436}
   destructionBurst: {fileID: 355085765544390565}
+  damageSmoke: {fileID: 0}
+  seenWhenCloaked: []
 --- !u!114 &1899148070929487116
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10571,6 +10573,9 @@ MonoBehaviour:
   muzzles: []
   core: {fileID: 0}
   chestHeight: 0.8
+  flight: {fileID: 0}
+  sensor: {fileID: 0}
+  cloaks: 0
 --- !u!136 &2103023997485966460
 CapsuleCollider:
   m_ObjectHideFlags: 0

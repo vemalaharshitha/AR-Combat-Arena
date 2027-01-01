@@ -14,6 +14,8 @@ namespace ARCombatArena.AR
         private float turn;
         private bool aligned;
 
+        public bool Found => sensor != null && sensor.added;
+
         public void Begin()
         {
             sensor = null;

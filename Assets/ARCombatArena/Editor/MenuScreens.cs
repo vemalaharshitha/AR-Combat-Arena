@@ -215,7 +215,7 @@ namespace ARCombatArena.EditorTools
             return inner;
         }
 
-        private static readonly string[] WeaponPictures = { "WeaponRifle", "WeaponSidearm", "WeaponBreacher", "WeaponLongshot" };
+        private static readonly string[] WeaponPictures = { "WeaponRifle", "WeaponSidearm", "WeaponBreacher", "WeaponLongshot", "WeaponArcCaster" };
         private static Object[] Pictures() => WeaponPictures.Select(n => (Object)MenuArt.Import(n, Vector4.zero, true)).ToArray();
 
         private static LoadoutPage BuildLoadout(RectTransform safe, out Button close)
@@ -226,8 +226,8 @@ namespace ARCombatArena.EditorTools
             for (int i = 0; i < 2; i++) slots[i] = UiFactory.Card(i == 0 ? "Primary" : "Secondary", body, i * 0.51f, 0.8f, i * 0.51f + 0.49f, 1, 25, UiFactory.CardStyle.Line, MenuArt.Weapon);
             foreach (SelectableCard slot in slots) ((RectTransform)slot.transform.Find("Icon")).sizeDelta = new Vector2(64, 40);
             UiFactory.Text("ArmouryLabel", body, 0, 0.72f, 1, 0.78f, "ARMOURY", 18, UiPalette.Muted, Left, true, 3);
-            var weapons = new Object[4];
-            for (int i = 0; i < 4; i++) weapons[i] = UiFactory.Card(((WeaponId)i).ToString(), body, i * 0.2533f, 0.4f, i * 0.2533f + 0.24f, 0.71f, 21, UiFactory.CardStyle.Tile, MenuArt.Weapon);
+            var weapons = new Object[Arsenal.Weapons.Length];
+            for (int i = 0; i < weapons.Length; i++) weapons[i] = UiFactory.Card(((WeaponId)i).ToString(), body, i * 0.2025f, 0.4f, i * 0.2025f + 0.19f, 0.71f, 19, UiFactory.CardStyle.Tile, MenuArt.Weapon);
             foreach (SelectableCard weapon in weapons) StackCaption(weapon);
 
             var title = UiFactory.Text("Weapon", body, 0, 0.27f, 0.42f, 0.36f, "", 30, UiPalette.Text, Left, true, 2);
@@ -268,8 +268,8 @@ namespace ARCombatArena.EditorTools
             var body = Panel(safe, "ShopPanel", "SHOP", 0.56f, out close, out var credits);
             var page = body.parent.gameObject.AddComponent<ShopPage>();
             UiFactory.Text("WeaponsLabel", body, 0, 0.94f, 1, 1, "WEAPONS", 18, UiPalette.Muted, Left, true, 3);
-            var weapons = new Object[4];
-            for (int i = 0; i < 4; i++) weapons[i] = UiFactory.Card(((WeaponId)i).ToString(), body, i * 0.2533f, 0.62f, i * 0.2533f + 0.24f, 0.93f, 21, UiFactory.CardStyle.Tile, MenuArt.Weapon);
+            var weapons = new Object[Arsenal.Weapons.Length];
+            for (int i = 0; i < weapons.Length; i++) weapons[i] = UiFactory.Card(((WeaponId)i).ToString(), body, i * 0.2025f, 0.62f, i * 0.2025f + 0.19f, 0.93f, 19, UiFactory.CardStyle.Tile, MenuArt.Weapon);
             UiFactory.Text("FinishesLabel", body, 0, 0.54f, 1, 0.6f, "ARMOUR FINISHES", 18, UiPalette.Muted, Left, true, 3);
             var finishes = new Object[Arsenal.Finishes.Length];
             for (int i = 0; i < finishes.Length; i++)
@@ -393,14 +393,15 @@ namespace ARCombatArena.EditorTools
             UiFactory.Rule(safe, 0, 1, 0.885f, UiPalette.Line);
 
             var list = UiFactory.Rect("Modes", safe, 0, 0, 0.3f, 0.865f);
-            var icons = new[] { MenuArt.Solo, MenuArt.Flag, MenuArt.Boss, MenuArt.Weapon, MenuArt.Person, MenuArt.Squad, MenuArt.Trophy };
+            var icons = new[] { MenuArt.Solo, MenuArt.Flag, MenuArt.Boss, MenuArt.Weapon, MenuArt.Person, MenuArt.Squad, MenuArt.Trophy, MenuArt.Boss };
             var cards = new Object[icons.Length];
-            UiFactory.Text("SoloLabel", list, 0, 0.945f, 1, 1, "SOLO OPERATIONS", 18, UiPalette.Muted, Left, true, 3);
-            UiFactory.Text("VersusLabel", list, 0, 0.388f, 1, 0.443f, "MULTIPLAYER MODES  /  AI OPERATORS", 18, UiPalette.Muted, Left, true, 3);
+            UiFactory.Text("RealityLabel", list, 0, 0.962f, 1, 1, "ALL AROUND YOU", 18, UiPalette.Muted, Left, true, 3);
+            UiFactory.Text("SoloLabel", list, 0, 0.811f, 1, 0.849f, "SOLO OPERATIONS", 18, UiPalette.Muted, Left, true, 3);
+            UiFactory.Text("VersusLabel", list, 0, 0.333f, 1, 0.371f, "MULTIPLAYER MODES  /  AI OPERATORS", 18, UiPalette.Muted, Left, true, 3);
             for (int i = 0; i < cards.Length; i++)
             {
-                float top = i < 4 ? 0.94f - i * 0.126f : 0.383f - (i - 4) * 0.126f;
-                cards[i] = UiFactory.Card(((GameModeId)i).ToString(), list, 0, top - 0.117f, 1, top, 25, UiFactory.CardStyle.Line, icons[i]);
+                float top = i == 7 ? 0.958f : i < 4 ? 0.807f - i * 0.109f : 0.329f - (i - 4) * 0.109f;
+                cards[i] = UiFactory.Card(((GameModeId)i).ToString(), list, 0, top - 0.103f, 1, top, 24, UiFactory.CardStyle.Line, icons[i]);
             }
             UiFactory.Entrance(list, new Vector2(-30, 0), 0.05f);
 

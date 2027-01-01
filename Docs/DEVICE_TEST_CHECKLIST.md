@@ -79,7 +79,28 @@ Record for every run: device, OS version, commit hash, date, room, lighting.
 - [ ] Duel, Team Battle and Free-for-All: each played once. Opponents take cover and come back after being defeated.
 - [ ] Sound by ear: music, city and Foundry ambience, and the four weapons.
 
-## 8. Performance
+## 8. Camera View (phones without AR)
+
+- [ ] When AR is not available, CAMERA VIEW is offered and shows the live rear camera, upright and not stretched.
+- [ ] Turning the phone turns the view; robots stay roughly in place while turning.
+- [ ] Refusing the camera permission shows a way back instead of a black screen.
+
+## 9. Reality Combat 360
+
+Stand still in a clear space of at least 2 x 2 m and turn on the spot.
+
+- [ ] The scan shows real tracking and surface counts. SCANNING COMPLETE appears only after the floor is found.
+- [ ] Drones appear on every side, never closer than about 1.5 m, and stay in place in the room while you turn.
+- [ ] No drone appears inside a wall or furniture that was scanned. (Unscanned walls cannot be known.)
+- [ ] The radar and the edge arrows point to the right side.
+- [ ] All four weapon buttons work, and each weapon feels different.
+- [ ] Precision, critical and combo points appear when they should, and the score is readable.
+- [ ] Each of the six missions played once. Too easy / right / too hard: ______
+- [ ] Boss Hunter: the core can be seen and hit when it opens.
+- [ ] Turning for several minutes is comfortable. Dizziness or tired arms: ______
+- [ ] New sounds by ear: lock, critical, combo, scan, arc weapon, boss phase.
+
+## 10. Performance
 
 - [ ] Frame rate during wave 10 (Xcode or Android Studio profiler): ______ fps (goal: 60 on iPhone, 30 or more on Android).
 - [ ] Phone temperature after 15 minutes: normal / warm / hot. Any dimming or slowdown?

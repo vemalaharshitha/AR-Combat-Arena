@@ -16,6 +16,9 @@ namespace ARCombatArena.UI
             "Scan slowly in AR. The game keeps robots out of furniture it has seen.",
             "Each robot you destroy gives you ammunition back.",
             "In Data Recovery, walk to a core to take it at once, or hold your aim on it from a distance.",
+            "A drone that glows red is charging. Hit its eye then, and the attack breaks off.",
+            "In Reality Combat you stand still. Turn on the spot and use the radar to find drones behind you.",
+            "Destroy drones quickly one after another: each one in a row is worth more.",
             "No space for AR? Every mode can also be played in the Foundry."
         };
 

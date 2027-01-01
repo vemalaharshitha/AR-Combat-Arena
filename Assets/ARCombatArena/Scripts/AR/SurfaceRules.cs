@@ -28,6 +28,18 @@ namespace ARCombatArena.AR
             return Mathf.Abs(local.x) <= halfSize.x + Clearance && Mathf.Abs(local.z) <= halfSize.y + Clearance;
         }
 
+        /// <summary>Whether a surface is in the way of something that flies. It may pass above a table, but not through or under it.</summary>
+        public static bool BlocksAir(Vector3 centre, Quaternion rotation, Vector2 halfSize, bool vertical, Vector3 spot, float radius, float floor)
+        {
+            Vector3 local = Quaternion.Inverse(rotation) * (new Vector3(spot.x, centre.y, spot.z) - centre);
+            if (vertical && Mathf.Abs(local.y) > radius + 0.1f) return false;
+            if (Mathf.Abs(local.x) > halfSize.x + radius || Mathf.Abs(local.z) > halfSize.y + radius) return false;
+            if (vertical) return true;
+            float height = centre.y - floor;
+            if (height < FloorTolerance) return spot.y < centre.y + radius;
+            return height > RobotHeight ? spot.y > centre.y - radius : spot.y < centre.y + radius; // A ceiling, or furniture.
+        }
+
         /// <summary>Whether a wall stands between two places on the floor, so that one of them is in another room.</summary>
         public static bool Separates(Vector3 centre, Quaternion rotation, Vector2 halfSize, Vector3 from, Vector3 to)
         {

@@ -18,6 +18,7 @@ namespace ARCombatArena.AR
         public bool Ready => room.Entered;
         public float RadiusScale => radiusScale;
         public bool Virtual => true;
+        public bool IsClearAir(Vector3 spot, float radius) => room.IsClearAir(spot, radius);
         public bool IsClear(Vector3 spot) => room.IsClear(spot, SurfaceRules.Clearance);
 
         private void Awake() => director.Attach(this);

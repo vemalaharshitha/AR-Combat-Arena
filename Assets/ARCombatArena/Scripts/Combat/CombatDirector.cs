@@ -101,6 +101,8 @@ namespace ARCombatArena.Combat
             public bool Ready => owner.space.Ready;
             public float RadiusScale => owner.space.RadiusScale;
             public bool Virtual => owner.space.Virtual;
+            public bool Measured => owner.space.Measured;
+            public bool IsClearAir(Vector3 spot, float radius) => owner.space.IsClearAir(spot, radius);
             public bool IsClear(Vector3 spot)
             {
                 foreach (var objective in owner.objectives)
@@ -129,6 +131,7 @@ namespace ARCombatArena.Combat
             Waves = new WaveDirector(config, 0);
             Waves.Started += OnWaveStarted;
             Waves.Cleared += OnWaveCleared;
+            BeginDrones();
             BeginMatch();
             if (config.goal == FightGoal.Training) BeginTraining();
             State = FightState.Fighting;
@@ -155,6 +158,7 @@ namespace ARCombatArena.Combat
             {
                 Player.Tick(Clock, deltaTime);
                 foreach (var magazine in slots) magazine.Tick(Clock);
+                TickDrones(deltaTime);
                 if (Triggered && !PlayerDown) Fire();
                 Resupply();
                 Waves.Tick(Clock);
@@ -183,12 +187,13 @@ namespace ARCombatArena.Combat
                 case WeaponId.Sidearm: return CombatSound.SidearmShot;
                 case WeaponId.Breacher: return CombatSound.BreacherShot;
                 case WeaponId.Longshot: return CombatSound.LongshotShot;
+                case WeaponId.ArcCaster: return CombatSound.ArcShot;
                 default: return CombatSound.PlayerShot;
             }
         }
 
-        /// <summary>Changes to the other weapon. A reload that has started goes on in the background.</summary>
-        public void SwitchWeapon() => SwitchWeapon(1 - Slot);
+        /// <summary>Changes to the next weapon. A reload that has started goes on in the background.</summary>
+        public void SwitchWeapon() => SwitchWeapon(slots == null ? 0 : (Slot + 1) % slots.Length);
 
         public void SwitchWeapon(int slot)
         {
@@ -207,6 +212,7 @@ namespace ARCombatArena.Combat
                 loadout = new[] { profile.primary, profile.secondary };
                 if (GameRoot.Instance.Game.Session != null) Difficulty = GameRoot.Instance.Game.Session.Difficulty;
             }
+            if (Drones) loadout = FieldKit; // Every style of weapon is at hand, as no walk to the armoury is possible.
             slotStats = new WeaponSettings[loadout.Length];
             slots = new Magazine[loadout.Length];
             for (int i = 0; i < loadout.Length; i++)
@@ -245,6 +251,7 @@ namespace ARCombatArena.Combat
             Physics.SyncTransforms(); // Robots have moved since the last physics step.
             int pellets = Mathf.Max(1, WeaponStats.pellets);
             bool anyHit = false, anyDown = false;
+            var best = HitQuality.Body;
             for (int i = 0; i < pellets && State == FightState.Fighting; i++)
             {
                 Vector3 aim = eye.forward;
@@ -253,29 +260,36 @@ namespace ARCombatArena.Combat
                     Vector2 stray = UnityEngine.Random.insideUnitCircle * WeaponStats.spread;
                     aim = eye.rotation * (Quaternion.Euler(stray.x, stray.y, 0) * Vector3.forward);
                 }
-                if (!Shoot(eye, aim, out bool destroyed)) continue;
+                if (!Shoot(eye, aim, out bool destroyed, out var quality)) continue;
+                if (quality > best) best = quality;
                 anyHit = true;
                 anyDown |= destroyed;
             }
             if (!anyHit) return;
             Hits++;
             HitRobot?.Invoke(anyDown);
+            if (Drones) Reward(best);
         }
 
         /// <returns>True when it hit something that can be destroyed.</returns>
-        private bool Shoot(Transform eye, Vector3 aim, out bool destroyed)
+        private bool Shoot(Transform eye, Vector3 aim, out bool destroyed, out HitQuality quality)
         {
             destroyed = false;
+            quality = HitQuality.Body;
             bool found = Trace(eye.position, aim, out var hit);
             effects.Show(eye, found ? hit.point : eye.position + aim * ShotRange, found ? hit.normal : -aim, found);
             var objective = found ? hit.collider.GetComponentInParent<Objective>() : null;
             if (objective != null && objective.Kind == ObjectiveKind.Reactor && !objective.Done) { destroyed = HitReactor(objective, hit.point); return true; }
             var enemy = found ? hit.collider.GetComponentInParent<Enemy>() : null;
             if (enemy == null || !enemy.Alive || enemy.Side == 0) return false; // Allies cannot be hurt.
-            destroyed = enemy.Hit(WeaponStats.damage * enemy.DamageShare(hit.collider), hit.point, hit.normal, Clock);
+            quality = enemy.Judge(hit.collider);
+            float damage = WeaponStats.damage * enemy.DamageShare(hit.collider);
+            if (quality == HitQuality.Critical) enemy.Brain.Interrupt(Clock); // A hit in the charging eye also breaks off the attack.
+            destroyed = enemy.Hit(damage, hit.point, hit.normal, Clock);
             sounds.Play(CombatSound.RobotHit, hit.point);
-            if (enemy.Kind == EnemyKind.Boss && !destroyed) CheckBossPhase(enemy);
+            if (enemy.IsBoss && !destroyed) CheckBossPhase(enemy);
             if (destroyed) OnDestroyed(enemy);
+            if (State == FightState.Fighting) Chain(enemy);
             return true;
         }
 
@@ -296,7 +310,7 @@ namespace ARCombatArena.Combat
             BossPhase = phase;
             int shooters = Config.robotsPerBossPhase / 2;
             Waves.Reinforce(Config.robotsPerBossPhase - shooters, shooters);
-            sounds.Play(CombatSound.WaveStart);
+            sounds.Play(Drones ? CombatSound.BossPhase : CombatSound.WaveStart);
             Announced?.Invoke($"PHASE {phase}", phase == Config.bossPhases ? "It is furious. Attacks come faster now." : "It is calling for help.");
         }
 
@@ -312,7 +326,8 @@ namespace ARCombatArena.Combat
                 case FightGoal.Match: return config.holdZone ? "Stand in the ring, and keep the rivals out." : config.allies > 0 ? "Teal lights are your squad. Amber lights are rivals." : config.everyoneAlone ? "Everyone is against everyone." : "Only one of you can win.";
                 case FightGoal.Training: return "Follow the instructions at the top.";
                 case FightGoal.Practice: return "These robots never attack.";
-                default: return config.bossPhases > 1 ? "Its armour is strong. Hit the green core when it opens." : "Robots are on their way.";
+                case FightGoal.Precision: return $"Hit {config.goalCount} eyes. They count most while they charge.";
+                default: return config.Drones && config.bossPhases <= 1 ? "Stand still and turn. Drones will surround you." : config.bossPhases > 1 ? "Its armour is strong. Hit the green core when it opens." : "Robots are on their way.";
             }
         }
 
@@ -396,7 +411,8 @@ namespace ARCombatArena.Combat
                 case FightGoal.Match: return Config.everyoneAlone ? $"{Ordinal(Match.Winner == 0 ? 1 : Match.Winner > 0 ? Math.Max(2, Match.Place(0)) : Match.Place(0))} of {Match.Sides}" : $"{Match.Points(0)} : {Match.Points(1)}";
                 case FightGoal.Training: return $"{GoalsDone} of {TrainingSteps}";
                 case FightGoal.Practice: return $"{Accuracy:P0} ({Hits} of {Shots})";
-                default: return Config.bossPhases > 1 ? $"{BossPhase} of {Config.bossPhases}" : $"{Waves.Number} of {Config.waveCount}";
+                case FightGoal.Precision: return $"{GoalsDone} of {Config.goalCount}";
+                default: if (Drones && Config.bossPhases <= 1) return $"{WavesCleared} of {Config.waveCount}"; return Config.bossPhases > 1 ? $"{BossPhase} of {Config.bossPhases}" : $"{Waves.Number} of {Config.waveCount}";
             }
         }
 
@@ -410,7 +426,8 @@ namespace ARCombatArena.Combat
                 case FightGoal.Match: return Config.everyoneAlone ? "Final place" : "Final score";
                 case FightGoal.Training: return "Steps completed";
                 case FightGoal.Practice: return "Accuracy";
-                default: return Config.bossPhases > 1 ? "Boss phase" : "Wave reached";
+                case FightGoal.Precision: return "Precision hits";
+                default: return Config.bossPhases > 1 ? "Boss phase" : Drones ? "Waves completed" : "Wave reached";
             }
         }
 
@@ -419,8 +436,8 @@ namespace ARCombatArena.Combat
         {
             bool solid = Physics.Raycast(from, direction, out hit, ShotRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (solid && hit.collider.GetComponentInParent<Enemy>() != null) return true;
-            float limit = solid ? hit.distance : ShotRange, best = limit;
-            int count = Physics.SphereCastNonAlloc(from, AimAssistRadius, direction, shotHits, limit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float limit = solid ? hit.distance : ShotRange, best = limit, assist = Drones && Locked ? LockedAssist : AimAssistRadius;
+            int count = Physics.SphereCastNonAlloc(from, assist, direction, shotHits, limit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var candidate = shotHits[i];
@@ -445,6 +462,7 @@ namespace ARCombatArena.Combat
 
         private void TrySpawn(EnemyKind kind)
         {
+            if (Drones) { TrySpawnDrone(kind); return; }
             Occupied();
             Vector3 player = space.Viewer.transform.position;
             // No free spot means the wave waits; a robot is never forced into furniture or onto the player.
@@ -496,6 +514,7 @@ namespace ARCombatArena.Combat
         private void OnEnemyAttacked(Enemy enemy, bool shot)
         {
             if (State != FightState.Fighting) return;
+            if (enemy.Flight != null) { DroneAttack(enemy); return; }
             if (!shot)
             {
                 if (enemy.Foe != null) HurtFighter(enemy.Foe, enemy.Stats.damage, enemy.Side);
@@ -535,8 +554,9 @@ namespace ARCombatArena.Combat
         private void Hurt(float damage, Vector3 from, int bySide)
         {
             if (PlayerDown || Clock < safeUntil) return;
+            float healthBefore = Player.Health;
             if (State != FightState.Fighting || !Player.Damage(damage, Clock)) return;
-            if (Player.Health < Player.MaxHealth) hurt = true;
+            if (Player.Health < healthBefore) hurt = waveHurt = true;
             sounds.Play(CombatSound.PlayerHurt);
             Haptics.Play(Player.Shield > 0f ? Haptic.Medium : Haptic.Heavy);
             PlayerHurt?.Invoke(from);
@@ -548,10 +568,10 @@ namespace ARCombatArena.Combat
         private void OnDestroyed(Enemy enemy)
         {
             Kills++;
-            if (enemy.Kind == EnemyKind.Boss) bosses++;
-            AddScore(enemy.Stats.score);
+            if (enemy.IsBoss) bosses++;
+            if (Drones) OnDroneDestroyed(enemy); else AddScore(enemy.Stats.score);
             Weapon.AddReserve(WeaponStats.roundsPerKill);
-            Haptics.Play(enemy.Kind == EnemyKind.Boss ? Haptic.Heavy : Haptic.Medium);
+            Haptics.Play(enemy.IsBoss ? Haptic.Heavy : Haptic.Medium);
             if (Match != null) FighterDown(enemy, 0);
             else Waves.Destroyed(Clock);
         }
@@ -561,16 +581,17 @@ namespace ARCombatArena.Combat
             sounds.Play(CombatSound.WaveStart);
             // Bosses and missions have their own announcements.
             if (Config.goal != FightGoal.ClearWaves || Config.bossPhases > 1) return;
-            Announced?.Invoke(Waves.IsFinalWave ? "FINAL WAVE" : $"WAVE {number}", $"{Waves.Plan.Total} robots incoming.");
+            Announced?.Invoke(Waves.IsFinalWave ? "FINAL WAVE" : $"WAVE {number}", $"{Waves.Plan.Total} {(Drones ? "drones" : "robots")} incoming.");
         }
 
         private void OnWaveCleared(int number)
         {
-            AddScore(Config.waveClearScore * number);
+            if (Drones) { OnDroneWaveCleared(); Earn(Config.waveClearScore * number, "WAVE CLEARED"); }
+            else AddScore(Config.waveClearScore * number);
             sounds.Play(CombatSound.WaveClear);
             if (Waves.Phase == WavePhase.Won)
             {
-                End(FightState.Won, "ARENA SECURED", "Every robot is down.");
+                End(FightState.Won, Drones ? "MISSION COMPLETE" : "ARENA SECURED", Drones ? "The sky is clear." : "Every robot is down.");
                 return;
             }
             Player.Heal(Config.player.healPerWave);
@@ -593,7 +614,8 @@ namespace ARCombatArena.Combat
             {
                 Variant = Config.displayName, Score = Score, Kills = Kills, Wave = Waves.Number, WaveCount = Config.waveCount, Seconds = Clock,
                 ProgressLabel = ProgressLabel(), Progress = Progress(), Ranked = !Unranked, Standings = Match?.Standings(),
-                Shots = Shots, Hits = Hits, Bosses = bosses, Untouched = !hurt, Match = Match != null
+                Shots = Shots, Hits = Hits, Bosses = bosses, Untouched = !hurt, Match = Match != null,
+                MissionId = Drones ? Config.missionId : null, BestCombo = Combo.Best, PreciseHits = PreciseHits, CriticalHits = CriticalHits, WavesCleared = WavesCleared
             };
         }
 

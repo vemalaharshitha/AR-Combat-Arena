@@ -76,6 +76,7 @@ namespace ARCombatArena.Combat
             backButton.onClick.AddListener(() => { if (GameRoot.Instance != null) GameRoot.Instance.Game.OpenModeSelect(); });
             director.Announced += OnAnnounced;
             director.HitRobot += destroyed => { markerLeft = 0.16f; hitMarker.color = destroyed ? UiPalette.Amber : Color.white; };
+            director.HitPlaced += quality => { if (quality == HitQuality.Critical) { markerLeft = 0.3f; hitMarker.color = UiPalette.Amber; } };
             director.PlayerHurt += from => { flashLeft = 0.5f; hurtFrom = from; };
             Show(fight, false);
             Show(briefing, false);
@@ -95,7 +96,10 @@ namespace ARCombatArena.Combat
             choices = director.Variants.Where(v => v.mode == mode).ToArray();
             backButton.gameObject.SetActive(choices.Length == 0);
             const float gap = 0.02f, side = 0.04f;
-            float width = (1f - 2f * side - gap * (choices.Length - 1)) / Mathf.Max(1, choices.Length);
+            // More than three fights stand in two rows.
+            int columns = choices.Length > 3 ? 3 : Mathf.Max(1, choices.Length);
+            float width = (1f - 2f * side - gap * (columns - 1)) / columns;
+            if (session != null && session.Surrounded) briefingTitle.text = "CHOOSE YOUR MISSION   /   STAND STILL AND TURN";
             for (int i = 0; i < variantButtons.Length; i++)
             {
                 bool used = i < choices.Length;
@@ -105,13 +109,22 @@ namespace ARCombatArena.Combat
                 var choice = choices[i];
                 variantButtons[i].GetComponentInChildren<TMP_Text>().text = choice.displayName.ToUpperInvariant();
                 variantNotes[i].text = choice.description;
+                int best = choice.Drones && GameRoot.Instance != null ? GameRoot.Instance.Save.Data.profile.BestIn(choice.missionId) : 0;
+                if (best > 0) variantNotes[i].text += $"  <color=#D99A55>Best {best:N0}</color>";
                 variantButtons[i].onClick.AddListener(() => director.Begin(choice));
-                float x = side + i * (width + gap);
+                float x = side + i % columns * (width + gap);
                 foreach (var rect in new[] { (RectTransform)variantButtons[i].transform, variantNotes[i].rectTransform })
                 {
                     rect.anchorMin = new Vector2(x, rect.anchorMin.y);
                     rect.anchorMax = new Vector2(x + width, rect.anchorMax.y);
                 }
+                if (choices.Length <= columns) continue;
+                float low = i < columns ? 0.44f : 0.06f;
+                var button = (RectTransform)variantButtons[i].transform;
+                button.anchorMin = new Vector2(x, low);
+                button.anchorMax = new Vector2(x + width, low + 0.18f);
+                variantNotes[i].rectTransform.anchorMin = new Vector2(x, low + 0.19f);
+                variantNotes[i].rectTransform.anchorMax = new Vector2(x + width, low + 0.33f);
             }
         }
 
@@ -145,6 +158,8 @@ namespace ARCombatArena.Combat
                 if (keyboard.qKey.wasPressedThisFrame) director.SwitchWeapon();
                 if (keyboard.digit1Key.wasPressedThisFrame) director.SwitchWeapon(0);
                 if (keyboard.digit2Key.wasPressedThisFrame) director.SwitchWeapon(1);
+                if (keyboard.digit3Key.wasPressedThisFrame) director.SwitchWeapon(2);
+                if (keyboard.digit4Key.wasPressedThisFrame) director.SwitchWeapon(3);
             }
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.1f && Time.time > nextScroll)
             {
@@ -168,8 +183,8 @@ namespace ARCombatArena.Combat
             var waves = director.Waves;
             Enemy boss = null;
             bool duel = director.Match != null && director.Config.rivals == 1;
-            foreach (var enemy in director.Enemies) if (enemy.Alive && (enemy.Kind == EnemyKind.Boss || duel)) boss = enemy;
-            if (boss != null) bossName.text = duel ? boss.Name : director.Config.bossPhases > 1 ? director.Config.displayName.ToUpperInvariant() : "THE WARDEN";
+            foreach (var enemy in director.Enemies) if (enemy.Alive && (enemy.IsBoss || duel)) boss = enemy;
+            if (boss != null) bossName.text = duel ? boss.Name : director.Drones ? "THE OVERSEER" : director.Config.bossPhases > 1 ? director.Config.displayName.ToUpperInvariant() : "THE WARDEN";
             waveText.text = waves.Number == 0 ? "STAND BY" : Headline();
             statusText.text = Status(boss);
             scoreText.text = director.Score.ToString("N0");
@@ -188,6 +203,7 @@ namespace ARCombatArena.Combat
                 case FightGoal.DestroyReactors: return $"REACTORS {director.GoalsDone} / {config.goalCount}";
                 case FightGoal.Training: return $"TRAINING {Mathf.Min(director.GoalsDone + 1, CombatDirector.TrainingSteps)} / {CombatDirector.TrainingSteps}";
                 case FightGoal.Practice: return $"{director.Kills} DOWN";
+                case FightGoal.Precision: return $"EYES {director.GoalsDone} / {config.goalCount}";
                 default: return config.bossPhases > 1 ? $"PHASE {director.BossPhase} / {config.bossPhases}" : $"WAVE {director.Waves.Number} / {config.waveCount}";
             }
         }
@@ -207,6 +223,7 @@ namespace ARCombatArena.Combat
                     string rule = director.Match.SuddenDeath ? "NEXT POINT WINS" : config.holdZone ? Zone(director.ZoneHolder) : $"FIRST TO {config.targetScore}";
                     return director.Match.SuddenDeath ? rule : $"{rule}   {left}";
                 case FightGoal.Survive:
+                case FightGoal.Precision:
                 case FightGoal.DestroyReactors: return left;
                 case FightGoal.RecoverCores:
                     foreach (var core in director.Objectives) if (core.Scanned > 0f) return $"SCANNING {core.Scanned:P0}   {left}";
@@ -240,9 +257,9 @@ namespace ARCombatArena.Combat
             crosshair.enabled = director.State == FightState.Fighting && !director.PlayerDown;
             flashLeft = Mathf.Max(0f, flashLeft - deltaTime);
             var red = damageFlash.color;
-            // Low health keeps a faint red edge as a standing warning.
+            // Faint on purpose: the room behind it must stay visible. Low health keeps a faint red edge as a standing warning.
             bool low = director.Player.Health / director.Player.MaxHealth <= 0.3f;
-            red.a = Mathf.Max(flashLeft / 0.5f * 0.3f, low ? 0.28f + 0.1f * Mathf.Sin((float)director.Clock * 5f) : 0f);
+            red.a = Mathf.Max(flashLeft / 0.5f * 0.12f, low ? 0.1f + 0.04f * Mathf.Sin((float)director.Clock * 5f) : 0f);
             damageFlash.color = red;
             damageArrow.gameObject.SetActive(flashLeft > 0f);
             if (flashLeft <= 0f) return;
@@ -258,7 +275,7 @@ namespace ARCombatArena.Combat
             int used = 0;
             foreach (var enemy in director.Enemies)
             {
-                if (!enemy.Alive || enemy.Side == 0 || used >= arrows.Length) continue;
+                if (!enemy.Alive || enemy.Side == 0 || enemy.Cloaked || used >= arrows.Length) continue;
                 if (!ScreenEdge.TryPlace(camera.WorldToViewportPoint(enemy.Chest), camera.aspect, out var place, out float degrees)) continue;
                 var arrow = arrows[used++];
                 arrow.enabled = true;

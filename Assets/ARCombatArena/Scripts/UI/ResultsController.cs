@@ -71,6 +71,12 @@ namespace ARCombatArena.UI
             var lines = new System.Collections.Generic.List<string>();
             if (report.LevelReached > 0) lines.Add($"<color=#D99A55>LEVEL {report.LevelReached} REACHED</color>");
             lines.AddRange(report.Unlocked.Select(a => $"<color=#D99A55>{a.Title}</color>  +{a.Reward} credits"));
+            if (report.MissionReward > 0) lines.Insert(0, $"<color=#D99A55>FIRST COMPLETION</color>  +{report.MissionReward} credits");
+            if (report.MissionId != null)
+            {
+                lines.Insert(0, $"Best combo {report.BestCombo}   /   {report.PreciseHits} precision hits, {report.CriticalHits} critical");
+                lines.Insert(1, $"{report.Hits} of {report.Shots} shots hit   /   {report.WavesCleared} {(report.WavesCleared == 1 ? "wave" : "waves")} cleared{(report.MissionBest ? "   /   <color=#D99A55>MISSION RECORD</color>" : "")}");
+            }
             if (!string.IsNullOrEmpty(report.Standings)) lines.AddRange(report.Standings.Split('\n'));
             if (!report.Ranked) lines.Add("Practice earns no XP and sets no record.");
             else if (session.Outcome == SessionOutcome.Abandoned) lines.Add("You ended this mission early, so it earns no XP or credits.");

@@ -23,6 +23,15 @@ namespace ARCombatArena.Combat
         [Tooltip("Where bolts aim from and where indicators point, in metres above the floor.")]
         [SerializeField] private float chestHeight = 0.9f;
 
+        [Header("Flying robots only")]
+        [SerializeField] private DroneFlight flight;
+        [Tooltip("The eye: a small target that takes more damage.")]
+        [SerializeField] private Collider sensor;
+        [Tooltip("Hides between its attacks, until it is hit.")]
+        [SerializeField] private bool cloaks;
+        private const float EyeShare = 1.5f, ChargingEyeShare = 2.5f, SeenSeconds = 1.5f;
+        private double seenUntil;
+
         private EnemyRole role;
         private float speed;
         private int strafeSide = 1;
@@ -49,6 +58,31 @@ namespace ARCombatArena.Combat
         /// <summary>A place it must hold, and how far from it is close enough.</summary>
         public Vector3? Rally { get; set; }
         public float RallyRadius { get; set; }
+        public DroneFlight Flight => flight;
+        public bool IsBoss => kind == EnemyKind.Boss || kind == EnemyKind.Overseer;
+        public Collider Sensor => sensor;
+        /// <summary>Nearly invisible. It can still be hit.</summary>
+        public bool Cloaked { get; private set; }
+        public double ArrivedAt { get; private set; }
+        /// <summary>The kind of robot, as the player reads it.</summary>
+        public string Title
+        {
+            get
+            {
+                switch (kind)
+                {
+                    case EnemyKind.Scout: return "SCOUT DRONE";
+                    case EnemyKind.Assault: return "ASSAULT DRONE";
+                    case EnemyKind.Heavy: return "HEAVY DRONE";
+                    case EnemyKind.Stealth: return "STEALTH DRONE";
+                    case EnemyKind.Overseer: return "OVERSEER";
+                    case EnemyKind.Boss: return "THE WARDEN";
+                    default: return "ROBOT";
+                }
+            }
+        }
+        /// <summary>Share of damage that reaches it anywhere but at a weak point.</summary>
+        public float ArmourOnly => role == EnemyRole.PhasedBoss ? ArmourShare : 1f;
         public bool Alive => Vitals != null && Vitals.Alive;
 
         /// <summary>Raised when an attack is carried out; the argument tells whether it is a shot.</summary>
@@ -75,11 +109,18 @@ namespace ARCombatArena.Combat
             gameObject.SetActive(true);
             foreach (var box in hitboxes) box.enabled = true;
             if (core != null) core.gameObject.SetActive(false);
+            ArrivedAt = now;
+            Cloaked = false;
+            seenUntil = now + tuning.appearSeconds + SeenSeconds;
             view.Begin(Brain);
         }
 
+        /// <summary>Starts the flight around the player, once the robot is in its place.</summary>
+        public void TakeOff(Vector3 eye, double now) => flight.Begin(eye, now, strafeSide > 0);
+
         public void Tick(double now, float deltaTime, ICombatSpace space, float arenaRadius, IReadOnlyList<Enemy> others)
         {
+            if (flight != null) { Fly(now, deltaTime, space, others); return; }
             Vector3 player = space.Viewer.transform.position;
             Vector3 target = Foe != null ? Foe.Chest : Aimless ? space.Arena.position : player;
             Vector3 toPlayer = Vector3.ProjectOnPlane(target - transform.position, Vector3.up);
@@ -96,13 +137,44 @@ namespace ARCombatArena.Combat
             view.Tick(deltaTime, moved);
         }
 
+        private void Fly(double now, float deltaTime, ICombatSpace space, IReadOnlyList<Enemy> others)
+        {
+            bool moved = false;
+            if (Alive)
+            {
+                Vector3 player = space.Viewer.transform.position;
+                if (Brain.Act == EnemyAct.WindUp || Brain.Act == EnemyAct.Strike) seenUntil = now + SeenSeconds;
+                if (Brain.Tick(now, Vector3.Distance(player, Chest), Sees(player), Vitals.Health / Vitals.MaxHealth)) Attacked?.Invoke(this, true);
+                moved = flight.Tick(now, deltaTime, Brain, speed, space, others, this);
+                view.Condition = Vitals.Health / Vitals.MaxHealth;
+            }
+            Cloaked = cloaks && Alive && now > seenUntil && (Brain.Act == EnemyAct.Approach || Brain.Act == EnemyAct.Recover);
+            view.Cloaked = Cloaked;
+            if (core != null && core.gameObject.activeSelf != CoreOpen) core.gameObject.SetActive(CoreOpen);
+            view.Tick(deltaTime, moved);
+        }
+
+        /// <summary>How well a shot at this spot was placed. An eye that is charging is the best moment.</summary>
+        public HitQuality Judge(Collider spot)
+        {
+            if (role == EnemyRole.PhasedBoss) return CoreOpen && spot == core ? HitQuality.Critical : HitQuality.Body;
+            if (sensor == null || spot != sensor) return HitQuality.Body;
+            return Brain.Act == EnemyAct.WindUp ? HitQuality.Critical : HitQuality.Precise;
+        }
+
         /// <summary>How much of a shot's damage counts at this spot. Armour halves it; the open core triples it.</summary>
-        public float DamageShare(Collider spot) => role != EnemyRole.PhasedBoss ? 1f : CoreOpen && spot == core ? CoreShare : ArmourShare;
+        public float DamageShare(Collider spot)
+        {
+            if (role == EnemyRole.PhasedBoss) return CoreOpen && spot == core ? CoreShare : ArmourShare;
+            var quality = Judge(spot);
+            return quality == HitQuality.Critical ? ChargingEyeShare : quality == HitQuality.Precise ? EyeShare : 1f;
+        }
 
         /// <returns>True when this hit destroyed the robot.</returns>
         public bool Hit(float damage, Vector3 point, Vector3 normal, double now)
         {
             if (!Alive || !Vitals.Damage(damage, now)) return false;
+            seenUntil = now + SeenSeconds;
             view.Hit(point, normal);
             if (Vitals.Alive) return false;
             foreach (var box in hitboxes) box.enabled = false;

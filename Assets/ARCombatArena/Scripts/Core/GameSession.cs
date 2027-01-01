@@ -26,9 +26,20 @@ namespace ARCombatArena.Core
         public bool Untouched;
         public bool Match;
 
+        // Reality Combat only.
+        /// <summary>The mission's id in the save file. Null in every other mode.</summary>
+        public string MissionId;
+        public int BestCombo;
+        public int PreciseHits;
+        public int CriticalHits;
+        public int WavesCleared;
+
         // Filled in when the session ends.
         public int XpEarned;
         public int CreditsEarned;
+        /// <summary>Credits for completing a mission for the first time.</summary>
+        public int MissionReward;
+        public bool MissionBest;
         public int LevelReached;
         public System.Collections.Generic.List<Achievement> Unlocked = new System.Collections.Generic.List<Achievement>();
     }
@@ -43,6 +54,8 @@ namespace ARCombatArena.Core
         public GameModeDefinition Mode { get; }
         public CombatExperience Experience { get; }
         public Difficulty Difficulty { get; }
+        /// <summary>The fight is all around a player who stands still.</summary>
+        public bool Surrounded => Mode.Id == GameModeId.RealityCombat;
         /// <summary>Name of the battlefield for the player. Camera View replaces it on phones without AR.</summary>
         public string Place { get; set; }
         public SessionOutcome Outcome { get; private set; } = SessionOutcome.InProgress;

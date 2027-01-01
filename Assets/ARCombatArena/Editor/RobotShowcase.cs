@@ -45,16 +45,20 @@ namespace ARCombatArena.EditorTools
                 return robot;
             }).ToArray();
 
-            // Line-up, seen from the player's side.
-            float[] places = { 1.5f, 0f, -1.7f };
+            // Line-up, seen from the player's side: those that walk in front of the ones that fly.
+            float[] places = { 1.5f, 0f, -1.7f, 2.9f, 1.9f, 1.05f, 0f, -1.05f, -2.4f };
             for (int i = 0; i < robots.Length; i++)
             {
-                robots[i].transform.SetPositionAndRotation(new Vector3(places[i], 0, 0), Quaternion.Euler(0, 18, 0));
+                bool flies = robots[i].GetComponent<Enemy>().Flight != null;
+                robots[i].transform.SetPositionAndRotation(new Vector3(places[i], flies ? 2.5f : 0, 0), Quaternion.Euler(0, 18, 0));
                 Pose(robots[i], "Idle", 0);
             }
             Object.DestroyImmediate(Shoot(camera, 64, 64));
             Look(camera, new Vector3(0, 1.5f, 6.6f), new Vector3(0, 0.95f, 0));
             Save(Shoot(camera, 1920, 1000), "Robots_Lineup");
+            foreach (var robot in robots) robot.SetActive(robot.GetComponent<Enemy>().Flight != null);
+            Look(camera, new Vector3(-0.1f, 2.7f, 6.6f), new Vector3(-0.1f, 2.5f, 0));
+            Save(Shoot(camera, 1920, 800), "Drones_Lineup");
 
             foreach (var robot in robots) robot.SetActive(false);
             foreach (var robot in robots)

@@ -62,7 +62,11 @@ namespace ARCombatArena.Core
             Make("flawless", "UNTOUCHED", "Win without losing any health", 1, 600, p => p.flawless),
             Make("elite", "ELITE", "Win a fight on Elite", 1, 600, p => p.eliteWins),
             Make("level_10", "VANGUARD", "Reach level 10", 10, 800, p => Progression.Level(p.totalXp)),
-            Make("both_worlds", "TWO WORLDS", "Win in Real-World AR and in the Foundry", 2, 400, p => (p.arWins > 0 ? 1 : 0) + (p.foundryWins > 0 ? 1 : 0))
+            Make("both_worlds", "TWO WORLDS", "Win in Real-World AR and in the Foundry", 2, 400, p => (p.arWins > 0 ? 1 : 0) + (p.foundryWins > 0 ? 1 : 0)),
+            Make("drones_50", "CLEAR SKIES", "Destroy 50 drones in Reality Combat", 50, 400, p => p.drones),
+            Make("combo_5", "CHAIN REACTION", "Reach a combo of 5", 5, 400, p => p.bestCombo),
+            Make("criticals_25", "EYE SURGEON", "Land 25 critical hits", 25, 500, p => p.criticals),
+            Make("reality_6", "REALITY SECURED", "Complete all six Reality Combat missions", 6, 1500, p => p.missions.Count)
         };
 
         /// <summary>Unlocks everything that is newly earned and pays its reward.</summary>

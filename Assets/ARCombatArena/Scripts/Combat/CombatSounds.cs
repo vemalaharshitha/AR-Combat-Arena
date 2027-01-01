@@ -8,7 +8,8 @@ namespace ARCombatArena.Combat
     {
         PlayerShot, EmptyMagazine, Reload, RobotHit, RobotDestroyed, RobotAppears,
         RobotWarning, RobotShot, PlayerHurt, WaveStart, WaveClear, ArenaPlaced,
-        SidearmShot, BreacherShot, LongshotShot, WeaponSwitch
+        SidearmShot, BreacherShot, LongshotShot, WeaponSwitch,
+        ArcShot, TargetLock, CriticalHit, ComboUp, ScanPulse, ScanComplete, BossPhase
     }
 
     /// <summary>Maps each combat moment to its clip and playback settings.</summary>
@@ -58,6 +59,13 @@ namespace ARCombatArena.Combat
                 case CombatSound.BreacherShot: return ("ShotBreacher", 0.75f, 0.04f, false);
                 case CombatSound.LongshotShot: return ("ShotLongshot", 0.8f, 0.03f, false);
                 case CombatSound.WeaponSwitch: return ("Switch", 0.6f, 0.04f, false);
+                case CombatSound.ArcShot: return ("ShotArc", 0.5f, 0.06f, false);
+                case CombatSound.TargetLock: return ("Lock", 0.35f, 0f, false);
+                case CombatSound.CriticalHit: return ("Critical", 0.6f, 0.03f, false);
+                case CombatSound.ComboUp: return ("Combo", 0.6f, 0f, false);
+                case CombatSound.ScanPulse: return ("ScanPulse", 0.4f, 0.03f, false);
+                case CombatSound.ScanComplete: return ("ScanComplete", 0.7f, 0f, false);
+                case CombatSound.BossPhase: return ("BossPhase", 0.9f, 0f, false);
                 default: throw new ArgumentOutOfRangeException(nameof(sound));
             }
         }

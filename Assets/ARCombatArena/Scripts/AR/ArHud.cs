@@ -56,6 +56,7 @@ namespace ARCombatArena.AR
 
             int count = surfaces.Count;
             (title.text, body.text) = ArMessages.For(phase, count, placer.Problem, session.LostReason);
+            if (placer.Automatic && placer.CanPlace) (title.text, body.text) = ("HOLD STEADY", "Setting up the combat zone on your floor.");
             bool picture = phase == ArPhase.Unsupported && CameraView.Possible;
             cameraView.gameObject.SetActive(picture);
             if (picture)

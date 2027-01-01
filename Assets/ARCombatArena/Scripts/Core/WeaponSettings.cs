@@ -19,6 +19,8 @@ namespace ARCombatArena.Core
         [Min(0)] public int pellets;
         [Tooltip("How far pellets stray from the aim, in degrees.")]
         [Min(0f)] public float spread;
+        [Tooltip("Share of the damage that jumps to a second robot nearby.")]
+        [Range(0f, 1f)] public float chain;
 
         public static WeaponSettings Rifle => new WeaponSettings
             { damage = 14f, magazine = 24, reserve = 96, fireInterval = 0.14f, reloadSeconds = 1.5f, roundsPerKill = 10, roundsPerWave = 36 };

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace ARCombatArena.Combat
 {
@@ -9,6 +11,7 @@ namespace ARCombatArena.Combat
     {
         private readonly SurvivalConfig config;
         private readonly int[] left = new int[3];
+        private readonly Queue<EnemyKind> order = new Queue<EnemyKind>(); // Used instead of the counts when a wave has a fixed order.
         private double breakEndsAt;
         private double nextSpawnAt;
 
@@ -19,7 +22,7 @@ namespace ARCombatArena.Combat
         public bool IsFinalWave => Number == config.waveCount;
         public int Remaining => Waiting + Alive;
 
-        private int Waiting => left[0] + left[1] + left[2];
+        private int Waiting => order.Count + left[0] + left[1] + left[2];
 
         public event Action<int> Started;
         public event Action<int> Cleared;
@@ -46,6 +49,7 @@ namespace ARCombatArena.Combat
 
         private void Load()
         {
+            if (Plan.Order != null) { foreach (var kind in Plan.Order) order.Enqueue(kind); return; }
             left[(int)EnemyKind.Chaser] = Plan.Chasers;
             left[(int)EnemyKind.Shooter] = Plan.Shooters;
             left[(int)EnemyKind.Boss] = Plan.Bosses;
@@ -56,6 +60,14 @@ namespace ARCombatArena.Combat
         {
             if (Phase != WavePhase.Fighting) return;
             var plan = Plan;
+            if (plan.Order != null)
+            {
+                var help = Enumerable.Repeat(EnemyKind.Scout, chasers).Concat(Enumerable.Repeat(EnemyKind.Assault, shooters)).ToArray();
+                plan.Order = plan.Order.Concat(help).ToArray();
+                Plan = plan;
+                foreach (var kind in help) order.Enqueue(kind);
+                return;
+            }
             plan.Chasers += chasers;
             plan.Shooters += shooters;
             Plan = plan;
@@ -68,6 +80,7 @@ namespace ARCombatArena.Combat
         {
             kind = EnemyKind.Chaser;
             if (Phase != WavePhase.Fighting || Waiting == 0 || Alive >= Plan.MaxActive || now < nextSpawnAt) return false;
+            if (order.Count > 0) { kind = order.Peek(); return true; }
             int chasers = left[(int)EnemyKind.Chaser], shooters = left[(int)EnemyKind.Shooter], minions = chasers + shooters;
             // The boss arrives once half of its escort has been sent.
             if (left[(int)EnemyKind.Boss] > 0 && minions * 2 <= Plan.Chasers + Plan.Shooters) kind = EnemyKind.Boss;
@@ -78,8 +91,9 @@ namespace ARCombatArena.Combat
 
         public void Spawned(EnemyKind kind, double now)
         {
-            if (left[(int)kind] == 0) throw new InvalidOperationException($"No {kind} is due.");
-            left[(int)kind]--;
+            bool due = order.Count > 0 ? order.Peek() == kind : (int)kind < left.Length && left[(int)kind] > 0;
+            if (!due) throw new InvalidOperationException($"No {kind} is due.");
+            if (order.Count > 0) order.Dequeue(); else left[(int)kind]--;
             Alive++;
             nextSpawnAt = now + Plan.SpawnInterval;
         }

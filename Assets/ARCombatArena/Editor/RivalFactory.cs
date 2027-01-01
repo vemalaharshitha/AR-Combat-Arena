@@ -9,7 +9,7 @@ namespace ARCombatArena.EditorTools
     internal static partial class HeroFactory
     {
         /// <summary>The weapon prefabs, in the order of WeaponId.</summary>
-        public static readonly string[] Weapons = { "Rifle", "Sidearm", "Breacher", "Longshot" };
+        public static readonly string[] Weapons = { "Rifle", "Sidearm", "Breacher", "Longshot", "ArcCaster" };
 
         private static Material[] RivalMaterials() => new[]
         {
@@ -130,7 +130,7 @@ namespace ARCombatArena.EditorTools
 
         // ---- Weapons ----
 
-        private static float BarrelLength(int weapon) => weapon == 0 ? 0.61f : weapon == 1 ? 0.19f : weapon == 2 ? 0.5f : 0.86f;
+        private static float BarrelLength(int weapon) => weapon == 0 ? 0.61f : weapon == 1 ? 0.19f : weapon == 2 ? 0.5f : weapon == 3 ? 0.86f : 0.5f;
 
         private static void BuildSidearm(Transform parent)
         {
@@ -177,6 +177,36 @@ namespace ARCombatArena.EditorTools
                 kit.Box(Glow, new Vector3(0.0322f * s, 0.055f, 0.16f), new Vector3(0.002f, 0.005f, 0.05f), 0.0005f);
             }
             Part("BreacherBody", parent, Vector3.zero, Quaternion.identity, kit);
+        }
+
+        /// <summary>Three open prongs around a charged core, fed by a large cell.</summary>
+        private static void BuildArcCaster(Transform parent)
+        {
+            var kit = Kit
+                .Box(Paint, new Vector3(0, 0.03f, 0.05f), new Vector3(0.068f, 0.1f, 0.24f), 0.018f, default, 0.9f)
+                .Box(Plate, new Vector3(0, 0.082f, 0.03f), new Vector3(0.044f, 0.026f, 0.2f), 0.008f)
+                .Cylinder(Steel, new Vector3(0, 0.045f, 0.2f), new Vector3(90, 0, 0), 0.036f, 0.07f, 24)
+                .Cylinder(Plate, new Vector3(0, 0.045f, 0.245f), new Vector3(90, 0, 0), 0.03f, 0.03f, 24)
+                .Cylinder(Glow, new Vector3(0, 0.045f, 0.33f), new Vector3(90, 0, 0), 0.01f, 0.2f, 18)
+                .Cylinder(Plate, new Vector3(0, -0.028f, 0.13f), new Vector3(90, 0, 0), 0.03f, 0.12f, 24)
+                .Cylinder(Glow, new Vector3(0, -0.028f, 0.13f), new Vector3(90, 0, 0), 0.0306f, 0.03f, 24)
+                .Box(Suit, new Vector3(0, -0.05f, -0.035f), new Vector3(0.036f, 0.105f, 0.048f), 0.01f, new Vector3(16, 0, 0))
+                .Box(Steel, new Vector3(0, -0.034f, 0.03f), new Vector3(0.012f, 0.006f, 0.07f), 0.002f)
+                .Box(Paint, new Vector3(0, 0.02f, -0.15f), new Vector3(0.044f, 0.07f, 0.17f), 0.016f, new Vector3(-5, 0, 0))
+                .Box(Suit, new Vector3(0, 0.01f, -0.243f), new Vector3(0.046f, 0.1f, 0.02f), 0.006f, new Vector3(-5, 0, 0));
+            for (int i = 0; i < 3; i++)
+            {
+                var way = Quaternion.Euler(0, 0, i * 120f);
+                Vector3 away = way * Vector3.up;
+                kit.Box(Steel, new Vector3(0, 0.045f, 0.35f) + away * 0.036f, new Vector3(0.014f, 0.01f, 0.24f), 0.003f, new Vector3(0, 0, i * 120f))
+                    .Box(Plate, new Vector3(0, 0.045f, 0.475f) + away * 0.03f, new Vector3(0.018f, 0.022f, 0.035f), 0.005f, new Vector3(0, 0, i * 120f));
+            }
+            foreach (float s in new[] { -1f, 1f })
+            {
+                for (int i = 0; i < 4; i++) kit.Box(Steel, new Vector3(0.035f * s, 0.045f, 0.0f + i * 0.026f), new Vector3(0.004f, 0.05f, 0.01f), 0.0015f);
+                kit.Box(Accent, new Vector3(0.0345f * s, 0.005f, 0.13f), new Vector3(0.003f, 0.01f, 0.05f), 0.001f);
+            }
+            Part("ArcCasterBody", parent, Vector3.zero, Quaternion.identity, kit);
         }
 
         private static void BuildLongshot(Transform parent)

@@ -144,7 +144,7 @@ namespace ARCombatArena.Tests
                 offered += names.Length;
                 if (mode.Id == GameModeId.SoloMissions) yield return Snapshot.Take("Missions_" + place);
             }
-            Assert.AreEqual(15, offered);
+            Assert.AreEqual(21, offered);
         }
 
         [UnityTest] public IEnumerator Boss_HasThreePhases_AndItsCoreHurtsMost([Values] CombatExperience place)

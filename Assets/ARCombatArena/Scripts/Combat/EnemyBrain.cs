@@ -47,6 +47,16 @@ namespace ARCombatArena.Combat
                     return new EnemyTuning { preferredRange = 2f, shotRange = 4.5f, appearSeconds = 0.8f, windUpSeconds = 0.8f, strikeSeconds = 0.35f, recoverSeconds = 1.6f, strafe = 1f };
                 case EnemyKind.Boss:
                     return new EnemyTuning { preferredRange = 1.4f, meleeRange = 1.6f, shotRange = 5f, appearSeconds = 1.6f, windUpSeconds = 1f, strikeSeconds = 0.5f, recoverSeconds = 1.4f, enrageBelow = 0.5f };
+                case EnemyKind.Scout:
+                    return new EnemyTuning { shotRange = 6f, appearSeconds = 0.8f, windUpSeconds = 1.1f, strikeSeconds = 0.3f, recoverSeconds = 3.4f };
+                case EnemyKind.Assault:
+                    return new EnemyTuning { shotRange = 6f, appearSeconds = 0.8f, windUpSeconds = 1.2f, strikeSeconds = 0.5f, recoverSeconds = 3.2f };
+                case EnemyKind.Heavy:
+                    return new EnemyTuning { shotRange = 6f, appearSeconds = 1f, windUpSeconds = 1.7f, strikeSeconds = 0.5f, recoverSeconds = 3.6f };
+                case EnemyKind.Stealth:
+                    return new EnemyTuning { shotRange = 6f, appearSeconds = 0.8f, windUpSeconds = 1.4f, strikeSeconds = 0.3f, recoverSeconds = 3.6f };
+                case EnemyKind.Overseer:
+                    return new EnemyTuning { shotRange = 7f, appearSeconds = 1.6f, windUpSeconds = 1.5f, strikeSeconds = 0.7f, recoverSeconds = 2.8f, enrageBelow = 0.33f };
                 case EnemyKind.Rival:
                     return new EnemyTuning { preferredRange = 2.4f, shotRange = 6f, appearSeconds = 0.8f, windUpSeconds = 0.5f, strikeSeconds = 0.25f, recoverSeconds = 0.8f, strafe = 1f, patrol = 0.35f };
                 default:
@@ -141,6 +151,15 @@ namespace ARCombatArena.Combat
 
         /// <summary>Sideways speed, as a share of normal speed.</summary>
         public float Strafe => Act == EnemyAct.Recover ? tuning.strafe : Act == EnemyAct.Approach ? tuning.patrol : 0f;
+
+        /// <summary>Breaks off an attack that is still being prepared.</summary>
+        /// <returns>False when there was none.</returns>
+        public bool Interrupt(double now)
+        {
+            if (Act != EnemyAct.WindUp) return false;
+            Enter(EnemyAct.Recover, now);
+            return true;
+        }
 
         public void Die(double now) => Enter(EnemyAct.Dead, now);
 

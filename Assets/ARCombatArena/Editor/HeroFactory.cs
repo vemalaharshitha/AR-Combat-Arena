@@ -37,7 +37,8 @@ namespace ARCombatArena.EditorTools
                 if (i == 0) BuildRifle(weapon.transform);
                 else if (i == 1) BuildSidearm(weapon.transform);
                 else if (i == 2) BuildBreacher(weapon.transform);
-                else BuildLongshot(weapon.transform);
+                else if (i == 3) BuildLongshot(weapon.transform);
+                else BuildArcCaster(weapon.transform);
                 SavePrefab(weapon, Weapons[i]);
             }
             SavePrefab(BuildHero(), "Hero");

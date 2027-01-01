@@ -106,7 +106,7 @@ namespace ARCombatArena.AR
         // Another app may have taken the camera in the meantime.
         private void OnApplicationPause(bool paused) { if (!paused && feed != null && !feed.isPlaying) feed.Play(); }
 
-        private void OnDestroy() => Close();
+        private void OnDestroy() { Close(); State = CameraViewState.Off; }
 
         private void Close()
         {

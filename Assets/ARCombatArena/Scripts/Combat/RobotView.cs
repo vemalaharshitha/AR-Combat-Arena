@@ -55,6 +55,19 @@ namespace ARCombatArena.Combat
 
         [SerializeField] private ParticleSystem hitSparks;
         [SerializeField] private ParticleSystem destructionBurst;
+        [Tooltip("Smoke from a badly damaged machine. Flying robots only.")]
+        [SerializeField] private ParticleSystem damageSmoke;
+        [Tooltip("What stays visible while the robot hides.")]
+        [SerializeField] private Renderer[] seenWhenCloaked = new Renderer[0];
+        private const float SmokeBelow = 0.5f;
+        private float cloak;
+        private bool concealed;
+
+        /// <summary>Hidden except for its faint lights.</summary>
+        public bool Cloaked { get; set; }
+        /// <summary>Health from 0 to 1. Below half, smoke shows the damage.</summary>
+        public float Condition { get; set; } = 1f;
+        public bool Smoking => damageSmoke != null && damageSmoke.isEmitting;
 
         private readonly Dictionary<string, float> clipSeconds = new Dictionary<string, float>();
         private readonly List<Slot> slots = new List<Slot>();
@@ -107,6 +120,10 @@ namespace ARCombatArena.Combat
             flinchLeft = flashLeft = warning = collapseLeft = burstLeft = 0f;
             dirty = true;
             animator.enabled = true;
+            Cloaked = concealed = false;
+            cloak = 0f;
+            Condition = 1f;
+            if (damageSmoke != null) damageSmoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             SetVisible(true);
             playing = null;
             Play(RobotAnimation.StateFor(brain.Act, false, false, hasShotStates), brain.ActSeconds);
@@ -121,6 +138,8 @@ namespace ARCombatArena.Combat
         public void Tick(float deltaTime, bool moving)
         {
             if (brain == null) return;
+            if (seenWhenCloaked.Length > 0) Conceal(deltaTime);
+            if (damageSmoke != null && Condition <= SmokeBelow && !damageSmoke.isEmitting && burstLeft <= 0f) damageSmoke.Play();
             if (collapseLeft > 0f)
             {
                 collapseLeft -= deltaTime;
@@ -177,9 +196,22 @@ namespace ARCombatArena.Combat
         private void Burst()
         {
             SetVisible(false);
+            if (damageSmoke != null) damageSmoke.Stop();
+            Condition = 1f;
             if (destructionBurst != null) destructionBurst.Play();
             burstLeft = BurstSeconds;
             Bursting?.Invoke(this);
+        }
+
+        // It flickers while it fades, like a picture that loses its signal.
+        private void Conceal(float deltaTime)
+        {
+            if (burstLeft > 0f) return;
+            cloak = Mathf.MoveTowards(cloak, Cloaked ? 1f : 0f, deltaTime * 2.5f);
+            bool hide = cloak >= 1f || (cloak > 0f && Mathf.Repeat(cloak * 7f, 1f) < cloak);
+            if (hide == concealed) return;
+            concealed = hide;
+            foreach (var part in renderers) part.enabled = !hide || Array.IndexOf(seenWhenCloaked, part) >= 0;
         }
 
         private void SetVisible(bool visible) { foreach (var part in renderers) part.enabled = visible; }

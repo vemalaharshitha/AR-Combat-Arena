@@ -18,7 +18,7 @@ namespace ARCombatArena.EditorTools
     internal static class CombatBuilder
     {
         private const string Root = "Assets/ARCombatArena";
-        private const string PrefabDir = Root + "/Prefabs/Combat";
+        internal const string PrefabDir = Root + "/Prefabs/Combat";
         internal const string DataDir = Root + "/Data/Combat";
         private const string AudioDir = Root + "/Audio/Combat";
         private const string RoomDir = Root + "/Art/Models/Room";
@@ -42,11 +42,22 @@ namespace ARCombatArena.EditorTools
             Config("PracticeTraining", SurvivalConfig.BasicTraining);
             Config("PracticeFree", SurvivalConfig.FreePractice);
             Config("PracticeDrill", SurvivalConfig.TargetDrill);
+            Config("RealityInvasion", SurvivalConfig.DroneInvasion);
+            Config("RealityDefence", SurvivalConfig.Defence360);
+            Config("RealityPrecision", SurvivalConfig.PrecisionChallenge);
+            Config("RealityHeavy", SurvivalConfig.HeavyAssault);
+            Config("RealitySurvival", SurvivalConfig.SurvivalProtocol);
+            Config("RealityBoss", SurvivalConfig.BossHunter);
             BuildSounds();
             Robot(EnemyKind.Chaser, RobotFactory.BuildChaser(), new Color(1f, 0.45f, 0.12f));
             Robot(EnemyKind.Shooter, RobotFactory.BuildShooter(), new Color(0.35f, 0.78f, 0.8f));
             Robot(EnemyKind.Boss, RobotFactory.BuildBoss(), new Color(1f, 0.15f, 0.2f));
             Robot(EnemyKind.Rival, HeroFactory.BuildRival(), new Color(1f, 0.6f, 0.2f));
+            DroneBuilder.Save(EnemyKind.Scout, RobotFactory.BuildScout(), new Color(1f, 0.6f, 0.25f));
+            DroneBuilder.Save(EnemyKind.Assault, RobotFactory.BuildAssault(), new Color(1f, 0.45f, 0.15f));
+            DroneBuilder.Save(EnemyKind.Heavy, RobotFactory.BuildHeavy(), new Color(1f, 0.38f, 0.15f));
+            DroneBuilder.Save(EnemyKind.Stealth, RobotFactory.BuildStealth(), new Color(0.6f, 0.52f, 1f));
+            DroneBuilder.Save(EnemyKind.Overseer, RobotFactory.BuildOverseer(), new Color(1f, 0.25f, 0.2f));
             BuildBolt();
             BuildObjectives();
             AssetDatabase.SaveAssets();
@@ -61,6 +72,7 @@ namespace ARCombatArena.EditorTools
             UiFactory.Wire(space, ("session", rig.Session), ("placer", rig.Placer), ("surfaces", rig.Surfaces), ("room", room), ("viewer", rig.Camera), ("director", director),
                 ("cameraView", director.gameObject.AddComponent<CameraView>()));
             UiFactory.Wire(ArSceneBuilder.BuildHud(safe, rig), ("space", space), ("director", director));
+            DroneBuilder.BuildScan(safe, rig, space, director);
             BuildGlow();
         }
 
@@ -146,7 +158,8 @@ namespace ARCombatArena.EditorTools
             audio.transform.SetParent(camera.transform, false); // Sounds without a place in the room stay with the player.
             UiFactory.Wire(audio, ("sounds", Load<CombatSounds>(DataDir + "/CombatSounds.asset")));
             UiFactory.Wire(director, ("boltPrefab", Load<GameObject>(PrefabDir + "/Bolt.prefab").GetComponent<Bolt>()), ("effects", BuildShotEffects()), ("sounds", audio), ("zoneMark", BuildZone()));
-            UiFactory.WireArray(director, "variants", new[] { "FullSurvival", "RapidAssault", "BossWarden", "BossWardenPrime", "MissionHoldTheLine", "MissionDataRecovery", "MissionSabotage", "DuelFirstToFive", "DuelChampion", "TeamElimination", "TeamHoldTheZone", "FreeForAll", "PracticeTraining", "PracticeFree", "PracticeDrill" }
+            UiFactory.WireArray(director, "variants", new[] { "FullSurvival", "RapidAssault", "BossWarden", "BossWardenPrime", "MissionHoldTheLine", "MissionDataRecovery", "MissionSabotage", "DuelFirstToFive", "DuelChampion", "TeamElimination", "TeamHoldTheZone", "FreeForAll", "PracticeTraining", "PracticeFree", "PracticeDrill",
+                    "RealityInvasion", "RealityDefence", "RealityPrecision", "RealityHeavy", "RealitySurvival", "RealityBoss" }
                 .Select(name => (Object)Load<SurvivalConfig>($"{DataDir}/{name}.asset")).ToArray());
             UiFactory.WireArray(director, "objectivePrefabs", Enum.GetNames(typeof(ObjectiveKind))
                 .Select(name => (Object)Load<GameObject>($"{PrefabDir}/Objective{name}.prefab").GetComponent<Objective>()).ToArray());
@@ -292,7 +305,7 @@ namespace ARCombatArena.EditorTools
             Object.DestroyImmediate(model);
         }
 
-        private static Transform Muzzle(GameObject model, string cannon, float forward)
+        internal static Transform Muzzle(GameObject model, string cannon, float forward)
         {
             var muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(model.transform.Find(cannon), false);
@@ -302,7 +315,7 @@ namespace ARCombatArena.EditorTools
 
         private static Texture2D Glow => UiSprites.Glow.texture;
 
-        private static ParticleSystem Particles(string name, Transform parent, Color colour, int count, float life, float speed, float size, float cone, float gravity, bool bright = true)
+        internal static ParticleSystem Particles(string name, Transform parent, Color colour, int count, float life, float speed, float size, float cone, float gravity, bool bright = true)
         {
             var go = new GameObject(name, typeof(ParticleSystem));
             go.transform.SetParent(parent, false);
@@ -406,7 +419,15 @@ namespace ARCombatArena.EditorTools
             var muzzle = Particles("MuzzleFlash", go.transform, new Color(1f, 0.85f, 0.62f), 5, 0.07f, 1.2f, 0.035f, 22f, 0f);
             var impact = Particles("Impact", go.transform, new Color(1f, 0.86f, 0.66f), 9, 0.3f, 1.6f, 0.02f, 50f, 0.6f);
             var effects = go.AddComponent<ShotEffects>();
-            UiFactory.Wire(effects, ("tracer", tracer), ("muzzle", muzzle), ("impact", impact));
+            var arc = new GameObject("Arc").AddComponent<LineRenderer>();
+            arc.transform.SetParent(go.transform, false);
+            arc.positionCount = 9;
+            arc.enabled = false;
+            arc.widthMultiplier = 0.018f;
+            arc.sharedMaterial = ParticleMaterial(true);
+            arc.startColor = arc.endColor = new Color(0.55f, 0.9f, 1f, 1f);
+            arc.shadowCastingMode = ShadowCastingMode.Off;
+            UiFactory.Wire(effects, ("tracer", tracer), ("muzzle", muzzle), ("impact", impact), ("arc", arc));
             return effects;
         }
 
@@ -671,7 +692,7 @@ namespace ARCombatArena.EditorTools
             Object.DestroyImmediate(go);
         }
 
-        private static Material Lit(string name, Color colour, float metallic, float smooth, Color emission)
+        internal static Material Lit(string name, Color colour, float metallic, float smooth, Color emission)
         {
             string path = $"{Root}/Art/Materials/AR/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -807,11 +828,11 @@ namespace ARCombatArena.EditorTools
             UiFactory.Image(UiFactory.Rect("Outline", brief, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
             var heading = UiFactory.Text("Title", brief, 0.04f, 0.76f, 0.96f, 0.95f, "CHOOSE YOUR FIGHT", 32, UiPalette.Text, TextAlignmentOptions.Left, true, 3);
             // CombatHud spreads as many of these as the mode has fights.
-            var buttons = new Object[3];
-            var notes = new Object[3];
-            for (int i = 0; i < 3; i++)
+            var buttons = new Object[6];
+            var notes = new Object[6];
+            for (int i = 0; i < buttons.Length; i++)
             {
-                float x = 0.04f + 0.25f * i;
+                float x = 0.04f + 0.1f * i;
                 notes[i] = UiFactory.Text("Note" + i, brief, x, 0.42f, x + 0.45f, 0.74f, "", 22, UiPalette.Muted, TextAlignmentOptions.BottomLeft);
                 buttons[i] = UiFactory.Button("Variant" + i, brief, x, 0.09f, x + 0.45f, 0.39f, "", i == 0, 25, Core.UiCue.Deploy);
             }
@@ -826,12 +847,13 @@ namespace ARCombatArena.EditorTools
             UiFactory.WireArray(hud, "variantButtons", buttons);
             UiFactory.WireArray(hud, "variantNotes", notes);
             UiFactory.WireArray(hud, "arrows", arrows);
+            DroneBuilder.BuildHud(fightRect, indicators, canvas, director);
             return stick;
         }
 
-        private static float Edge(float distance, float sharpness) => Mathf.Clamp01(distance * sharpness);
+        internal static float Edge(float distance, float sharpness) => Mathf.Clamp01(distance * sharpness);
 
-        private static RectTransform Plate(string name, Transform parent, float x0, float y0, float x1, float y1)
+        internal static RectTransform Plate(string name, Transform parent, float x0, float y0, float x1, float y1)
         {
             var rect = UiFactory.Rect(name, parent, x0, y0, x1, y1);
             var fill = UiPalette.Void; fill.a = 0.6f;
@@ -841,7 +863,7 @@ namespace ARCombatArena.EditorTools
             return rect;
         }
 
-        private static RectTransform Bar(string name, Transform parent, float x0, float y0, float x1, float y1, Color colour)
+        internal static RectTransform Bar(string name, Transform parent, float x0, float y0, float x1, float y1, Color colour)
         {
             var track = UiFactory.Rect(name, parent, x0, y0, x1, y1);
             var back = UiPalette.Fade(UiPalette.Line, 0.8f);
@@ -851,7 +873,7 @@ namespace ARCombatArena.EditorTools
             return fill;
         }
 
-        private static Image Icon(string name, Transform parent, Vector2 position, float size, Sprite sprite, Color colour, Vector2? anchor = null)
+        internal static Image Icon(string name, Transform parent, Vector2 position, float size, Sprite sprite, Color colour, Vector2? anchor = null)
         {
             var at = anchor ?? new Vector2(0.5f, 0.5f);
             var rect = UiFactory.Rect(name, parent, at.x, at.y, at.x, at.y);

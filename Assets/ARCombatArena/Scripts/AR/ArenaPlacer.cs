@@ -25,6 +25,11 @@ namespace ARCombatArena.AR
         private ARAnchor anchor;
         private Pose target;
 
+        private const float SteadySeconds = 1.2f;
+        private float steady;
+
+        /// <summary>Places the arena by itself as soon as the player has held a good spot for a moment.</summary>
+        public bool Automatic { get; set; }
         public SpotProblem Problem { get; private set; } = SpotProblem.NoSurface;
         public bool CanPlace => session.Phase == ArPhase.Scanning && Problem == SpotProblem.None;
         public Transform Arena => arena;
@@ -41,7 +46,12 @@ namespace ARCombatArena.AR
 
         private void Update()
         {
-            if (session.Phase == ArPhase.Scanning) Aim();
+            if (session.Phase != ArPhase.Scanning) { steady = 0f; return; }
+            Aim();
+            steady = Automatic && CanPlace ? steady + Time.deltaTime : 0f;
+            if (steady < SteadySeconds) return;
+            steady = 0f;
+            Place();
         }
 
         private void LateUpdate()

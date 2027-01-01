@@ -70,7 +70,10 @@ namespace ARCombatArena.Tests
         [Test] public void Prefabs_HaveNoMissingScriptsOrReferences()
         {
             // Only the boss has a core to shoot at, and a data core is walked into, so it is not solid.
-            var empty = new[] { "Chaser.Enemy.core", "Shooter.Enemy.core", "Rival.Enemy.core", "ObjectiveCore.Objective.solid" };
+            var empty = new System.Collections.Generic.List<string> { "Chaser.Enemy.core", "Shooter.Enemy.core", "Rival.Enemy.core", "ObjectiveCore.Objective.solid" };
+            // Robots that walk have no wings, eye or smoke. Drones have an eye in place of a core; the Overseer's eye is its core.
+            foreach (var walks in new[] { "Chaser", "Shooter", "Boss", "Rival" }) empty.AddRange(new[] { walks + ".Enemy.flight", walks + ".Enemy.sensor", walks + ".RobotView.damageSmoke" });
+            empty.AddRange(new[] { "Scout.Enemy.core", "Assault.Enemy.core", "Heavy.Enemy.core", "Stealth.Enemy.core", "Overseer.Enemy.sensor" });
             var found = new System.Collections.Generic.List<string>();
             int prefabs = 0;
             void Check(Object target, string name)

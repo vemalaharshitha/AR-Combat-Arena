@@ -11,7 +11,7 @@ namespace ARCombatArena.EditorTools
     /// Builds the original robot models: jointed parts, meshes, materials and animation clips.
     /// All face +Z with their feet, or hover point, at the origin.
     /// </summary>
-    public static class RobotFactory
+    public static partial class RobotFactory
     {
         private const string ModelDir = "Assets/ARCombatArena/Art/Models/Robots";
         private const string MaterialDir = "Assets/ARCombatArena/Art/Materials/Robots";

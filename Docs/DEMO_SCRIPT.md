@@ -2,7 +2,7 @@
 
 About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor and good light.
 
-**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) was checked in detail on the phone; it has Solo Survival only. The new version has all seven modes, the Foundry, a shop, a loadout and a new design. The new one was reported to work well, but Real-World AR did not start on one Android device. Use a device that supports ARCore to show AR. Play through the exact modes you plan to show once before the demo.
+**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) was checked in detail on the phone; it has Solo Survival only. The new version has all eight modes, Camera View, the Foundry, a shop, a loadout and a new design. The new one was reported to work well, but Real-World AR did not start on one Android device. Use a device that supports ARCore to show AR; on other phones use Camera View, and say that it shows the camera but does not track the room. Play through the exact modes you plan to show once before the demo.
 
 ## The day before
 - [ ] Play Rapid Assault once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.
@@ -32,6 +32,8 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 
 **With time left (new version):** start Boss Battles, The Warden, and say: "Its armour halves my damage. After each attack the green core opens, and that is when I shoot."
 
+**Reality Combat 360 (new version, about 2 minutes):** choose Reality Combat 360, then Real-World AR, or Camera View on a phone without AR. Start **Drone Invasion**, stand still and turn. Say: "The drones are all around me. The radar and the arrows show where to turn. Hitting the eye gives extra points, and quick kills build a combo." For a boss, choose **Boss Hunter**. Play it once on the demo phone first: it has not been tested on a phone yet.
+
 ## Laptop controls
 
 | Do | Key |
@@ -40,7 +42,7 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 | Walk | W A S D |
 | Shoot | Left mouse button or Space |
 | Reload | R |
-| Switch weapon | Q, 1, 2 or the wheel (new version only) |
+| Switch weapon | Q, the number keys or the wheel (new version only) |
 | Pause | Esc (new version only) |
 
 ## If something goes wrong

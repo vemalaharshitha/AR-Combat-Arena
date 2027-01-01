@@ -12,7 +12,7 @@ namespace ARCombatArena.Combat
         [SerializeField] private TrailRenderer trail;
 
         private Vector3 direction;
-        private float age;
+        private float age, speed = Speed;
 
         public float Damage { get; private set; }
         public Vector3 Origin { get; private set; }
@@ -22,8 +22,9 @@ namespace ARCombatArena.Combat
 
         public enum Result { Flying, HitPlayer, Ended }
 
-        public void Launch(Vector3 from, Vector3 target, float damage, int side = 1)
+        public void Launch(Vector3 from, Vector3 target, float damage, int side = 1, float metresPerSecond = Speed)
         {
+            speed = metresPerSecond;
             Origin = from;
             Damage = damage;
             Side = side;
@@ -37,7 +38,7 @@ namespace ARCombatArena.Combat
         /// <summary>Whether the coming step passes this close to a place.</summary>
         public bool WillTouch(float deltaTime, Vector3 place, float radius)
         {
-            float along = Mathf.Clamp(Vector3.Dot(place - transform.position, direction), 0f, Speed * deltaTime);
+            float along = Mathf.Clamp(Vector3.Dot(place - transform.position, direction), 0f, speed * deltaTime);
             return Vector3.Distance(transform.position + direction * along, place) <= radius;
         }
 
@@ -45,7 +46,7 @@ namespace ARCombatArena.Combat
         {
             age += deltaTime;
             Vector3 from = transform.position;
-            float length = Speed * deltaTime;
+            float length = speed * deltaTime;
             // Checked along the whole step, so a slow frame cannot carry a bolt through the player.
             float along = Mathf.Clamp(Vector3.Dot(player - from, direction), 0f, length);
             bool touches = hitsPlayer && Vector3.Distance(from + direction * along, player) <= HitRadius;

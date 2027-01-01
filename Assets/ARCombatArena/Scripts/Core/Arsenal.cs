@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ARCombatArena.Core
 {
     // Values are persisted in save files: append, never renumber.
-    public enum WeaponId { PulseRifle = 0, Sidearm = 1, Breacher = 2, Longshot = 3 }
+    public enum WeaponId { PulseRifle = 0, Sidearm = 1, Breacher = 2, Longshot = 3, ArcCaster = 4 }
 
     /// <summary>A weapon the player can own. Its numbers are the ones the fight uses.</summary>
     public sealed class WeaponInfo
@@ -38,7 +38,9 @@ namespace ARCombatArena.Core
             new WeaponInfo { Id = WeaponId.Breacher, Name = "BREACHER", Class = "Scattergun", Description = "Eight pellets at once. Devastating up close.", Price = 1500, Level = 3,
                 Settings = new WeaponSettings { damage = 13f, magazine = 6, reserve = 30, fireInterval = 0.7f, reloadSeconds = 1.9f, roundsPerKill = 3, roundsPerWave = 10, pellets = 8, spread = 4.5f } },
             new WeaponInfo { Id = WeaponId.Longshot, Name = "LONGSHOT", Class = "Marksman rifle", Description = "One heavy round at a time. Made for bosses.", Price = 2500, Level = 5,
-                Settings = new WeaponSettings { damage = 82f, magazine = 5, reserve = 25, fireInterval = 0.95f, reloadSeconds = 2.2f, roundsPerKill = 2, roundsPerWave = 8 } }
+                Settings = new WeaponSettings { damage = 82f, magazine = 5, reserve = 25, fireInterval = 0.95f, reloadSeconds = 2.2f, roundsPerKill = 2, roundsPerWave = 8 } },
+            new WeaponInfo { Id = WeaponId.ArcCaster, Name = "ARC CASTER", Class = "Energy weapon", Description = "A stream of charge that jumps to a second robot nearby.", Price = 3000, Level = 7,
+                Settings = new WeaponSettings { damage = 9f, magazine = 40, reserve = 160, fireInterval = 0.09f, reloadSeconds = 1.7f, roundsPerKill = 14, roundsPerWave = 60, chain = 0.6f } }
         };
 
         public static readonly FinishInfo[] Finishes =

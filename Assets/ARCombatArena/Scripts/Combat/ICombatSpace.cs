@@ -16,5 +16,9 @@ namespace ARCombatArena.Combat
         bool Virtual { get; }
         /// <summary>Whether a robot fits at a floor position without touching furniture or walls.</summary>
         bool IsClear(Vector3 spot);
+        /// <summary>Whether something this large can hang in the air here.</summary>
+        bool IsClearAir(Vector3 spot, float radius) => IsClear(new Vector3(spot.x, Arena.position.y, spot.z));
+        /// <summary>Whether distances are real metres. Camera View cannot measure the room.</summary>
+        bool Measured => true;
     }
 }

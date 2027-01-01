@@ -12,7 +12,8 @@ namespace ARCombatArena.Core
         PracticeArena = 3,
         Duel1v1 = 4,
         TeamBattle = 5,
-        FreeForAll = 6
+        FreeForAll = 6,
+        RealityCombat = 7
     }
 
     /// <summary>Each value's name is the scene's file name.</summary>

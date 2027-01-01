@@ -288,7 +288,7 @@ namespace ARCombatArena.Tests
                 Assert.IsTrue(clips.Add(entry.clip), entry.clip + " is used twice");
                 Assert.Greater(entry.volume, 0f);
             }
-            Assert.AreEqual(16, clips.Count);
+            Assert.AreEqual(23, clips.Count);
         }
 
         [Test] public void Animations_MatchTheAct_AndNeverHideAWarning()

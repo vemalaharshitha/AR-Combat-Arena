@@ -63,6 +63,46 @@ namespace ARCombatArena.AR
             return true;
         }
 
+        public bool IsClearAir(Vector3 spot, float radius, float floor)
+        {
+            foreach (var plane in planes.trackables)
+            {
+                if (plane.subsumedBy != null || plane.trackingState == TrackingState.None) continue;
+                if (SurfaceRules.BlocksAir(plane.center, plane.transform.rotation, plane.extents, plane.alignment == PlaneAlignment.Vertical, spot, radius, floor)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>What has been found so far. The lowest level surfaces count as floor.</summary>
+        public void Measure(out int floors, out int walls, out int raised, out float floorArea)
+        {
+            floors = walls = raised = 0;
+            floorArea = 0f;
+            float lowest = float.MaxValue;
+            foreach (var plane in planes.trackables)
+                if (plane.subsumedBy == null && plane.alignment != PlaneAlignment.Vertical) lowest = Mathf.Min(lowest, plane.center.y);
+            foreach (var plane in planes.trackables)
+            {
+                if (plane.subsumedBy != null || plane.trackingState == TrackingState.None) continue;
+                if (plane.alignment == PlaneAlignment.Vertical) walls++;
+                else if (plane.center.y > lowest + 0.2f) raised++;
+                else { floors++; floorArea += Area(plane); }
+            }
+        }
+
+        // The outline, not the rectangle around it, or the floor would seem larger than it was seen.
+        private static float Area(ARPlane plane)
+        {
+            var edge = plane.boundary;
+            float sum = 0f;
+            for (int i = 0; i < edge.Length; i++)
+            {
+                Vector2 a = edge[i], b = edge[(i + 1) % edge.Length];
+                sum += a.x * b.y - b.x * a.y;
+            }
+            return Mathf.Abs(sum) * 0.5f;
+        }
+
         private void OnChanged(ARTrackablesChangedEventArgs<ARPlane> changes)
         {
             foreach (var plane in changes.added) Apply(plane);

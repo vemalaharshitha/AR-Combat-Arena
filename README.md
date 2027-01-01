@@ -2,12 +2,12 @@
 
 Enter Reality. Experience the Battle.
 
-A mobile game with two independent experiences: **Real-World AR** and **Foundry** (fully virtual 3D).
+A mobile game with three experiences: **Real-World AR**, **Camera View** (the live camera without AR tracking) and **Foundry** (fully virtual 3D).
 Unity 6.3 LTS (`6000.3.26f1`), C#, URP, AR Foundation with ARCore and ARKit, landscape.
 
 | Platform | Role | Output |
 | --- | --- | --- |
-| Android (ARM64, Android 8+, ARCore) | First demonstration target | APK, installed directly |
+| Android 7.1+ (ARMv7 and ARM64; Real-World AR needs ARCore) | First demonstration target | APK, installed directly |
 | iOS (iPhone 14 Pro Max, ARKit) | Second target, supported throughout | Xcode project |
 | Windows | Development and testing | Executable |
 
@@ -18,7 +18,7 @@ Getting it onto an iPhone: [Docs/IOS_DEPLOYMENT.md](Docs/IOS_DEPLOYMENT.md).
 Testing on a phone: [Docs/DEVICE_TEST_CHECKLIST.md](Docs/DEVICE_TEST_CHECKLIST.md).
 Showing it to someone: [Docs/DEMO_SCRIPT.md](Docs/DEMO_SCRIPT.md).
 
-**Playable now**, in Real-World AR and in the virtual Foundry:
+**Playable now**, in Real-World AR, in Camera View and in the virtual Foundry:
 
 | Mode | Fights |
 | --- | --- |
@@ -29,10 +29,11 @@ Showing it to someone: [Docs/DEMO_SCRIPT.md](Docs/DEMO_SCRIPT.md).
 | 1v1 Duel | First to Five, Champion |
 | Team Battle | Elimination, Hold the Zone: three against three |
 | Free-for-All | Four operators, first to seven |
+| Reality Combat 360 | Drone Invasion, 360 Defence, Precision Challenge, Heavy Assault, Survival Protocol, Boss Hunter. Drones fly around the player, who stands still and turns |
 
 Every mode has three difficulty levels. The duel, team and free-for-all opponents are AI operators. **There is no online play.**
 
-Fights earn XP and credits. The menu has a shop (two weapons, four armour finishes), a loadout, twelve achievements, a profile and settings for graphics, sound and controls.
+Fights earn XP and credits. The menu has a shop (weapons and armour finishes), a loadout, sixteen achievements, a profile and settings for graphics, sound and controls.
 
 ## Open and play
 
@@ -43,8 +44,8 @@ On a computer, or a phone without AR, the fight takes place in a virtual trainin
 
 | | Phone with AR | Computer | Phone without AR |
 | --- | --- | --- | --- |
-| Aim | Point the phone | Mouse | Drag a finger |
-| Move | Walk (touch stick in the Foundry) | W A S D | Touch stick |
+| Aim | Point the phone | Mouse | Camera View: turn the phone. Otherwise drag a finger |
+| Move | Walk (touch stick in the Foundry; not needed in Reality Combat 360) | W A S D | Touch stick |
 | Shoot | Hold FIRE | Hold left mouse button | Hold FIRE |
 | Reload | RELOAD | R | RELOAD |
 | Switch weapon | Tap the weapon plate | Q, 1, 2 or the wheel | Tap the weapon plate |

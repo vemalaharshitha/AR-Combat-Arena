@@ -25,12 +25,23 @@ namespace ARCombatArena.AR
         public bool Virtual => Simulated;
         public bool Ready => Simulated || (session.Phase == ArPhase.Active && placer.Arena.gameObject.activeInHierarchy);
         public float RadiusScale => 1f;
+        public bool Measured => !room.Open;
+        /// <summary>Whether the phone's motion sensor aims in Camera View.</summary>
+        public bool TurnsWithPhone => room.TurnsWithPhone;
+        public bool IsClearAir(Vector3 spot, float radius) => Simulated ? room.IsClearAir(spot, radius)
+            : surfaces.IsClearAir(spot, radius, placer.Arena.position.y) && !surfaces.WallBetween(viewer.transform.position, spot);
         public bool IsClear(Vector3 spot) => Simulated ? room.IsClear(spot, SurfaceRules.Clearance) : surfaces.IsClear(spot) && !surfaces.WallBetween(placer.Arena.position, spot);
 
         private void Awake()
         {
             director.Attach(this);
             session.PhaseChanged += OnPhaseChanged;
+        }
+
+        private void Start()
+        {
+            var current = GameRoot.Instance != null ? GameRoot.Instance.Game.Session : null;
+            placer.Automatic = current != null && current.Surrounded;
         }
 
         private void OnDestroy() => session.PhaseChanged -= OnPhaseChanged;

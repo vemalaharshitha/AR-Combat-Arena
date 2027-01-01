@@ -30,6 +30,9 @@ namespace ARCombatArena.AR
         public Transform Arena => arena;
         public float WalkSpeed => walkSpeed;
         public bool Entered { get; private set; }
+        /// <summary>Without walls, in front of the camera picture.</summary>
+        public bool Open { get; private set; }
+        public bool TurnsWithPhone => aim != null && aim.Found;
 
         /// <param name="open">Leaves the walls and furniture away, so the camera picture shows around the robots.</param>
         public void Enter(Camera arCamera, bool open = false)
@@ -43,6 +46,7 @@ namespace ARCombatArena.AR
             if (viewer.TryGetComponent<ARCameraBackground>(out var background)) background.enabled = false;
             stick.gameObject.SetActive(Application.isMobilePlatform);
             viewer.fieldOfView = open ? CameraFieldOfView : 60f;
+            Open = open;
             if (open)
             {
                 foreach (var part in GetComponentsInChildren<Renderer>()) part.enabled = false;
@@ -52,7 +56,19 @@ namespace ARCombatArena.AR
             }
             yaw = start.eulerAngles.y;
             pitch = 8f;
-            viewer.transform.SetPositionAndRotation(start.position + Vector3.up * EyeHeight, Quaternion.Euler(pitch, yaw, 0));
+            var session = Core.GameRoot.Instance != null ? Core.GameRoot.Instance.Game.Session : null;
+            bool middle = session != null && session.Surrounded; // Robots need room on every side of the player.
+            viewer.transform.SetPositionAndRotation((middle ? arena.position : start.position) + Vector3.up * EyeHeight, Quaternion.Euler(pitch, yaw, 0));
+        }
+
+        public bool IsClearAir(Vector3 spot, float radius)
+        {
+            if (Open) return true;
+            Vector3 local = spot - transform.position;
+            if (Mathf.Abs(local.x) > halfSize.x - radius || Mathf.Abs(local.z) > halfSize.y - radius) return false;
+            foreach (var other in Physics.OverlapSphere(spot, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (other.GetComponentInParent<Enemy>() == null) return false;
+            return true;
         }
 
         public bool IsClear(Vector3 spot, float radius)

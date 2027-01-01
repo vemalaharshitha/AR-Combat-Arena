@@ -73,7 +73,8 @@ namespace ARCombatArena.EditorTools
                 Mode(GameModeId.PracticeArena, "Practice Arena", "Training and accuracy", "Basic training, free practice and a timed accuracy drill."),
                 Mode(GameModeId.Duel1v1, "1v1 Duel", "One AI operator", "You against one AI operator. Every kill is a point.", true),
                 Mode(GameModeId.TeamBattle, "Team Battle", "Three against three", "You and two AI allies against three rivals. Eliminate them or hold the zone.", true),
-                Mode(GameModeId.FreeForAll, "Free-for-All", "Four operators", "Three AI operators who fight you and each other. The first to seven wins.", true)
+                Mode(GameModeId.FreeForAll, "Free-for-All", "Four operators", "Three AI operators who fight you and each other. The first to seven wins.", true),
+                Mode(GameModeId.RealityCombat, "Reality Combat 360", "Six missions, drones on every side", "Flying drones surround you. Stand still, turn, lock on and shoot. Six missions, combos and a flying boss.")
             };
             
             var catalog = LoadOrCreate<GameModeCatalog>(CatalogPath);
