@@ -36,6 +36,20 @@ namespace ARCombatArena.Tests
             foreach (var path in expected) Assert.IsTrue(File.Exists(path), path);
         }
 
+        // A normal of zero makes the lighting divide by zero: a stray bright dot, or a white glare once bloom spreads it.
+        [Test] public void Models_HaveAProperNormalAndTangentEverywhere()
+        {
+            var meshes = AssetDatabase.FindAssets("t:Mesh", new[] { "Assets/ARCombatArena" }).Select(AssetDatabase.GUIDToAssetPath).Distinct()
+                .SelectMany(AssetDatabase.LoadAllAssetsAtPath).OfType<Mesh>().ToArray();
+            Assert.Greater(meshes.Length, 20);
+            foreach (var mesh in meshes)
+            {
+                Assert.AreEqual(mesh.vertexCount, mesh.normals.Length, mesh.name);
+                Assert.AreEqual(0, mesh.normals.Count(n => !(Mathf.Abs(n.magnitude - 1f) < 0.02f)), mesh.name + " has broken normals");
+                Assert.AreEqual(0, mesh.tangents.Count(t => !(Mathf.Abs(((Vector3)t).magnitude - 1f) < 0.02f)), mesh.name + " has broken tangents");
+            }
+        }
+
         [Test] public void Scenes_HaveNoMissingScriptsOrReferences([Values] SceneId id)
         {
             var scene = EditorSceneManager.OpenScene(FoundationBuilder.ScenePath(id));

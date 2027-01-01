@@ -219,7 +219,13 @@ namespace ARCombatArena.EditorTools
         // Flat-shaded and always wound to face away from the shape's centre.
         private void Face(int material, Vector3 centre, params Vector3[] corners)
         {
-            Vector3 normal = Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]).normalized;
+            // Vector3.normalized returns zero for short vectors, and a tiny face has a tiny cross product. A zero normal
+            // makes the lighting divide by zero, and bloom spreads that one pixel into a white glare. So: enlarge first.
+            Vector3 normal = Vector3.zero;
+            for (int i = 1; i + 1 < corners.Length; i++)
+                normal += Vector3.Cross((corners[i] - corners[0]) * 1000f, (corners[i + 1] - corners[0]) * 1000f);
+            normal = normal.normalized;
+            if (normal == Vector3.zero) return; // No area, nothing to see.
             if (Vector3.Dot(normal, corners[0] - centre) < 0f) { System.Array.Reverse(corners); normal = -normal; }
             int start = vertices.Count;
             Vector3 n = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
