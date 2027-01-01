@@ -61,9 +61,9 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 
 **How do robots avoid furniture?** The game treats detected surfaces as obstacles. Furniture that was not scanned is not avoided, so scanning matters.
 
-**How was it tested?** 98 automated tests (78 in `demo-v1`), complete matches played by a simulated player, and two rounds of checks on a real Android phone.
+**How was it tested?** 169 automated tests (78 in `demo-v1`), each run with three different random seeds, complete matches played by a simulated player, and two rounds of checks on a real Android phone.
 
-**Does it work on iPhone?** The iPhone version compiles with Apple's Xcode, but it has not been signed, installed or tested on an iPhone yet.
+**Does it work on iPhone?** An earlier iPhone version compiled with Apple's Xcode. The current one is exported for Xcode, but it has not been compiled, signed, installed or tested on an iPhone yet.
 
 **What is not finished?** Online multiplayer. Duel, Team Battle and Free-for-All are played against AI operators. In `demo-v1` only Solo Survival is playable.
 

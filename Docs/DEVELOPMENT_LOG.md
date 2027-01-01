@@ -157,3 +157,9 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - Each fight is a `SurvivalConfig` asset, so all modes share one set of combat rules.
 - Audit against the master brief: [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Results: [TESTING_REPORT.md](TESTING_REPORT.md).
 - **Not done:** playing this version on a phone.
+
+## Final verification (2027-01-01)
+
+- Results are now complete however a fight ends. Missions ended early earn nothing and say so; practice shows its real shots and time.
+- New tests: every core can be reached and scanned, exact boss damage, the last reactor wins, the hardest fights can be won, XP and credits on victory and defeat, no broken references in prefabs.
+- 169 tests passed on seeds 0, 1 and 2. Windows, Android and iOS were built from `5fd6324`, and the Windows build was played. See [FINAL_REPORT.md](FINAL_REPORT.md).
