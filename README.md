@@ -2,6 +2,8 @@
 
 Enter Reality. Experience the Battle.
 
+![Home page of AR Combat Arena: the PLAY button, the armoured operator and the menu](Docs/Evidence/Reality/Home.jpg)
+
 A mobile game with three experiences: **Real-World AR**, **Camera View** (the live camera without AR tracking) and **Foundry** (fully virtual 3D).
 Unity 6.3 LTS (`6000.3.26f1`), C#, URP, AR Foundation with ARCore and ARKit, landscape.
 
