@@ -11,12 +11,15 @@ namespace ARCombatArena.Combat
         [SerializeField] private ParticleSystem muzzle;
         [SerializeField] private ParticleSystem impact;
 
+        /// <summary>The end of a visible weapon. Without one, shots start at the lower right of the view.</summary>
+        public Transform Barrel { get; set; }
+
         private float tracerLeft;
 
         public void Show(Transform viewer, Vector3 end, Vector3 normal, bool hitSurface)
         {
             // From the lower right, as if the phone were the weapon.
-            Vector3 from = viewer.TransformPoint(new Vector3(0.09f, -0.07f, 0.25f));
+            Vector3 from = Barrel != null ? Barrel.position : viewer.TransformPoint(new Vector3(0.09f, -0.07f, 0.25f));
             muzzle.transform.SetPositionAndRotation(from, viewer.rotation);
             muzzle.Play();
             tracer.enabled = true;

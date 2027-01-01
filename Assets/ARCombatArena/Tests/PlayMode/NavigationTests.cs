@@ -12,28 +12,6 @@ namespace ARCombatArena.Tests
 {
     public sealed class NavigationTests
     {
-        // The tests run against the real save location, so the developer's own files are put back afterwards.
-        private readonly Dictionary<string, string> originals = new Dictionary<string, string>();
-
-        [OneTimeSetUp] public void KeepSave()
-        {
-            foreach (var name in new[] { "save.json", "save.json.bak" })
-            {
-                string path = Path.Combine(Application.persistentDataPath, name);
-                originals[path] = File.Exists(path) ? File.ReadAllText(path) : null;
-            }
-        }
-
-        [OneTimeTearDown] public void RestoreSave()
-        {
-            foreach (var pair in originals)
-            {
-                if (pair.Value != null) File.WriteAllText(pair.Key, pair.Value);
-                else if (File.Exists(pair.Key)) File.Delete(pair.Key);
-            }
-            GameRoot.Instance.Save.Load(); // GameRoot saves again on exit, so it must hold the restored data.
-        }
-
         private static IEnumerator WaitFor(SceneId id)
         {
             float limit = Time.realtimeSinceStartup + 20f;
@@ -58,6 +36,41 @@ namespace ARCombatArena.Tests
             Object.FindFirstObjectByType<MainMenuController>().PlayButton.onClick.Invoke();
             yield return WaitFor(SceneId.ModeSelect);
             Assert.AreEqual(GameState.ModeSelect, GameRoot.Instance.Game.State);
+        }
+
+        [UnityTest] public IEnumerator Menu_ShowsTheHero_AndItsPanelsWork()
+        {
+            yield return OpenMenu();
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.IsNotNull(Object.FindFirstObjectByType<MenuStage>());
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Snapshot.Take("Menu_Main");
+            menu.ProfileButton.onClick.Invoke();
+            Assert.IsTrue(menu.ProfilePanel.IsOpen);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Snapshot.Take("Menu_Profile");
+            menu.SettingsButton.onClick.Invoke();
+            Assert.IsTrue(menu.SettingsPanel.IsOpen && !menu.ProfilePanel.IsOpen, "One panel at a time");
+            var settings = GameRoot.Instance.Save.Data.settings;
+            menu.EffectsVolume.value = 0.25f;
+            menu.Vibration.isOn = false;
+            Assert.AreEqual(0.25f, settings.sfxVolume);
+            Assert.IsFalse(settings.haptics);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Snapshot.Take("Menu_Settings");
+            menu.LoadoutButton.onClick.Invoke();
+            var stage = Object.FindFirstObjectByType<MenuStage>();
+            Assert.IsTrue(menu.LoadoutPanel.IsOpen && stage.Close);
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Snapshot.Take("Menu_Loadout");
+            stage.Turn(150f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.AreEqual(150f, stage.HeroTurn, 3f, "The hero turns with the finger");
+            yield return Snapshot.Take("Menu_LoadoutTurned");
+            menu.PlayButton.onClick.Invoke();
+            yield return WaitFor(SceneId.ModeSelect);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Snapshot.Take("Menu_Modes");
         }
 
         [UnityTest] public IEnumerator Boot_ContinuesToMenu()

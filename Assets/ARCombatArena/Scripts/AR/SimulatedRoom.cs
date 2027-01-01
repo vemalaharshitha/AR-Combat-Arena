@@ -12,7 +12,7 @@ namespace ARCombatArena.AR
     public sealed class SimulatedRoom : MonoBehaviour
     {
         private const float EyeHeight = 1.5f;
-        private const float BodyRadius = 0.3f;
+        public const float BodyRadius = 0.3f;
         private const float DegreesPerPixel = 0.1f;
 
         [SerializeField] private Transform arena;
@@ -26,6 +26,7 @@ namespace ARCombatArena.AR
         private float yaw, pitch;
 
         public Transform Arena => arena;
+        public float WalkSpeed => walkSpeed;
         public bool Entered { get; private set; }
 
         public void Enter(Camera arCamera)

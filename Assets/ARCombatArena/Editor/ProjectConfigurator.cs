@@ -122,6 +122,7 @@ namespace ARCombatArena.EditorTools
             {
                 QualitySettings.SetQualityLevel(i, false);
                 QualitySettings.renderPipeline = pipeline;
+                QualitySettings.realtimeReflectionProbes = true; // The menu scene captures its surroundings once, when it opens.
             }
             QualitySettings.SetQualityLevel(current, false);
         }

@@ -35,6 +35,35 @@ namespace ARCombatArena.Tests
             Assert.IsFalse(SafeSpawn.TryPick(Vector3.zero, 3f, player, new List<Vector3>(), random, _ => false, out _), "Everything is blocked");
         }
 
+        [Test] public void SafeSpawn_KeepsOutOfTheNextRoomAndFurniture_AndFindsTheOnlyFreePlace()
+        {
+            var rng = new System.Random(5);
+            Func<float> random = () => (float)rng.NextDouble();
+            var none = new List<Vector3>();
+            var player = new Vector3(0, 1.5f, -1.5f);
+            var wall = Quaternion.FromToRotation(Vector3.up, Vector3.back);
+            Vector3 wallCentre = new Vector3(0, 1.4f, 1f), table = new Vector3(1.2f, 0.7f, 0f);
+            bool Clear(Vector3 p) => !ARCombatArena.AR.SurfaceRules.Blocks(wallCentre, wall, new Vector2(3, 1), true, p)
+                && !ARCombatArena.AR.SurfaceRules.Blocks(table, Quaternion.identity, new Vector2(0.5f, 0.5f), false, p)
+                && !ARCombatArena.AR.SurfaceRules.Separates(wallCentre, wall, new Vector2(3, 1), Vector3.zero, p);
+            int found = 0;
+            for (int i = 0; i < 5000; i++)
+            {
+                if (!SafeSpawn.TryPick(Vector3.zero, 2.5f, player, none, random, Clear, out var p)) continue;
+                found++;
+                if (p.z > 0.6001f) Assert.Fail("Behind or inside the wall: " + p);
+                if (Mathf.Abs(p.x - 1.2f) < 0.9f && Mathf.Abs(p.z) < 0.9f) Assert.Fail("Inside the table: " + p);
+            }
+            Assert.Greater(found, 4900);
+
+            // Only one small place is free. A try may miss it, but the game tries again on every tick.
+            var free = new Vector3(-1f, 0, 1.2f);
+            int tries = 0;
+            Vector3 spot;
+            while (!SafeSpawn.TryPick(Vector3.zero, 2.5f, player, none, random, p => SafeSpawn.FlatDistance(p, free) < 0.3f, out spot)) Assert.Less(++tries, 60);
+            Assert.Less(SafeSpawn.FlatDistance(spot, free), 0.3f);
+        }
+
         [Test] public void Magazine_FireRateReloadAndReserve()
         {
             var m=new Magazine(3,4,0.2,1);
@@ -195,6 +224,23 @@ namespace ARCombatArena.Tests
             }
             Assert.Greater(sent, config.firstWaveEnemies * 3);
             Assert.AreEqual(1, waves.Number);
+        }
+
+        [Test] public void Boss_ClosesInBetweenShots_UntilItCanClaw([Values] bool phased)
+        {
+            var brain = new EnemyBrain(EnemyTuning.For(EnemyKind.Boss).As(phased ? EnemyRole.PhasedBoss : EnemyRole.Normal), 0);
+            const double tick = 1 / 30.0;
+            float distance = 4.5f;
+            int shots = 0;
+            bool clawed = false;
+            for (double now = tick; now < 60 && !clawed; now += tick)
+            {
+                if (brain.Tick(now, distance, true, 1f)) { if (brain.Shooting) shots++; else clawed = true; }
+                distance -= brain.Advance(distance) * 0.55f * (float)tick;
+            }
+            Is(shots > 0, "It shoots on the way");
+            Is(clawed, "It reaches the player");
+            Is(distance > 1f, "It does not walk into the player");
         }
 
         [Test] public void Boss_StartsAlone_AndHelpMustAlsoBeDefeated()

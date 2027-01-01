@@ -19,7 +19,7 @@ namespace ARCombatArena.EditorTools
     {
         private const string Root = "Assets/ARCombatArena";
         private const string PrefabDir = Root + "/Prefabs/Combat";
-        private const string DataDir = Root + "/Data/Combat";
+        internal const string DataDir = Root + "/Data/Combat";
         private const string AudioDir = Root + "/Audio/Combat";
         private const string RoomDir = Root + "/Art/Models/Room";
 
@@ -61,7 +61,7 @@ namespace ARCombatArena.EditorTools
         {
             var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.035f, 0.022f, 0.02f);
+            camera.backgroundColor = new Color(0.03f, 0.024f, 0.03f);
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 50f;
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
@@ -69,7 +69,66 @@ namespace ARCombatArena.EditorTools
             var stick = BuildHud(safe, director);
             var space = director.gameObject.AddComponent<FoundrySpace>();
             UiFactory.Wire(space, ("room", BuildFoundryHall(director, stick)), ("viewer", camera), ("director", director));
-            BuildGlow();
+            HeroFactory.Hold(camera, director, Object.FindFirstObjectByType<ShotEffects>());
+            FoundryGrade();
+        }
+
+        // The Foundry has no camera picture to keep natural, so it gets a full film look.
+        private static void FoundryGrade()
+        {
+            string path = Root + "/Settings/FoundryGrade.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(true); AssetDatabase.AddObjectToAsset(c, profile); return c; }
+            Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
+            var bloom = Add<Bloom>();
+            bloom.threshold.Override(1.05f);
+            bloom.intensity.Override(0.55f);
+            bloom.scatter.Override(0.6f);
+            var colour = Add<ColorAdjustments>();
+            colour.postExposure.Override(0.7f);
+            colour.contrast.Override(8f);
+            var edge = Add<Vignette>();
+            edge.intensity.Override(0.2f);
+            edge.smoothness.Override(0.5f);
+            EditorUtility.SetDirty(profile);
+            var volume = new GameObject("FoundryGrade").AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+        }
+
+        /// <summary>Photographs the open combat scene with two robots in it, for the battlefield cards.</summary>
+        public static void TakeArt(string name, bool foundry)
+        {
+            ShaderUtil.allowAsyncCompilation = false;
+            var room = Object.FindFirstObjectByType<SimulatedRoom>(FindObjectsInactive.Include);
+            bool active = room.gameObject.activeSelf;
+            room.gameObject.SetActive(true);
+            QualitySettings.realtimeReflectionProbes = true;
+            foreach (var probe in room.GetComponentsInChildren<ReflectionProbe>()) probe.RenderProbe();
+            var props = new GameObject("Props").transform;
+            props.SetParent(room.transform, false);
+            void Put(string prefab, Vector3 at, float yaw)
+            {
+                var robot = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>($"{PrefabDir}/{prefab}.prefab"));
+                robot.transform.SetParent(props, false);
+                robot.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+            }
+            if (foundry) { Put("Boss", new Vector3(1.9f, 0, 0.4f), 205); Put("Chaser", new Vector3(0.75f, 0, -0.9f), 190); }
+            else { Put("Chaser", new Vector3(1.15f, 0, 0.1f), 205); Put("Shooter", new Vector3(-0.2f, 0.75f, 1f), 170); }
+            var eye = new GameObject("ArtCamera").AddComponent<Camera>();
+            eye.transform.SetParent(props, false);
+            eye.transform.localPosition = foundry ? new Vector3(-0.3f, 1.25f, -4.6f) : new Vector3(-0.2f, 1.2f, -2.3f);
+            eye.transform.LookAt(room.transform.TransformPoint(foundry ? new Vector3(0.1f, 1.25f, 2f) : new Vector3(0, 0.95f, 1)));
+            eye.fieldOfView = foundry ? 42 : 48;
+            eye.nearClipPlane = 0.05f;
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = new Color(0.03f, 0.024f, 0.03f);
+            eye.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            MenuArt.Art(eye, name);
+            Object.DestroyImmediate(props.gameObject);
+            room.gameObject.SetActive(active);
         }
 
         private static CombatDirector BuildDirector(Camera camera)
@@ -249,7 +308,7 @@ namespace ARCombatArena.EditorTools
             return system;
         }
 
-        private static Material ParticleMaterial(bool bright)
+        internal static Material ParticleMaterial(bool bright)
         {
             string path = $"{Root}/Art/Materials/AR/{(bright ? "Spark" : "Smoke")}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -395,11 +454,12 @@ namespace ARCombatArena.EditorTools
             var root = new GameObject("FoundryHall");
             var materials = new[]
             {
-                Lit("FoundryPanel", new Color(0.27f, 0.22f, 0.2f), 0.35f, 0.4f, Color.black),
-                Lit("FoundryTrim", new Color(0.11f, 0.095f, 0.09f), 0.7f, 0.5f, Color.black),
-                Lit("FoundryMelt", new Color(0.9f, 0.22f, 0.03f), 0, 0.4f, new Color(2.3f, 0.38f, 0.02f))
+                Surfaces.Material("HallPanel", "Steel", new Color(0.62f, 0.61f, 0.64f), 0.62f, 0.3f, 0.8f),
+                Surfaces.Material("HallTrim", "Paint", new Color(0.24f, 0.26f, 0.3f), 0.75f, 0.35f, 1f),
+                Surfaces.Material("HallMelt", null, new Color(0.5f, 0.12f, 0.02f), 0.4f, 1f, 1f, new Color(2.6f, 0.42f, 0.02f)),
+                Surfaces.Material("HallFloor", "Paint", new Color(0.34f, 0.36f, 0.41f), 0.82f, 0.25f, 0.9f)
             };
-            var shell = new MeshKit(3).Box(0, new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), 0.01f);
+            var shell = new MeshKit(4).Box(3, new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), 0.01f);
             for (float i = -6f; i <= 6f; i += 1.5f)
             {
                 shell.Box(1, new Vector3(i, 0.001f, 0), new Vector3(0.03f, 0.006f, half * 2), 0.001f);
@@ -426,35 +486,63 @@ namespace ARCombatArena.EditorTools
                 .Box(2, new Vector3(0, 1.3f, half - 0.62f), new Vector3(1.8f, 1.5f, 0.1f), 0.05f)
                 .Cylinder(1, new Vector3(0, 4.3f, half - 0.5f), Vector3.zero, 0.5f, 3.2f, 18);
             for (int i = -2; i <= 2; i++) shell.Box(1, new Vector3(i * 0.36f, 1.3f, half - 0.69f), new Vector3(0.07f, 1.5f, 0.06f), 0.015f);
+            // Warning lights, ducts and cable runs give the walls depth.
+            foreach (float s in new[] { -1f, 1f })
+            {
+                shell.Box(1, new Vector3(7.1f * s, 4.5f, 0), new Vector3(0.7f, 0.6f, half * 2 - 0.4f), 0.08f);
+                for (int i = -3; i <= 3; i++) shell.Box(0, new Vector3(7.05f * s, 4.5f, i * 2f + 0.6f), new Vector3(0.82f, 0.72f, 0.14f), 0.03f);
+                for (int i = -2; i < 2; i++)
+                    shell.Box(1, new Vector3(7.36f * s, 1.95f, i * 3f + 1.5f), new Vector3(0.2f, 1.9f, 1.9f), 0.05f).Box(0, new Vector3(7.28f * s, 1.95f, i * 3f + 1.5f), new Vector3(0.12f, 1.5f, 1.5f), 0.04f)
+                        .Box(2, new Vector3(7.2f * s, 2.5f, i * 3f + 1.5f), new Vector3(0.04f, 0.035f, 0.9f), 0.01f);
+                for (int i = 0; i < 3; i++) shell.Cylinder(1, new Vector3((5.2f + i * 0.16f) * s, 5.4f, 0), new Vector3(90, 0, 0), 0.05f, half * 2 - 0.3f, 10);
+            }
             foreach (float x in new[] { -4.2f, 4.2f }) shell.Cylinder(1, new Vector3(x, 4.4f, 0), new Vector3(90, 0, 0), 0.18f, half * 2 - 0.4f);
             Solid("FoundryShell", root.transform, Vector3.zero, shell, materials);
+            var props = materials.Take(3).ToArray(); // One material per submesh; a fourth would be drawn over the last one.
 
             var pillar = new MeshKit(3).Box(1, new Vector3(0, 0.15f, 0), new Vector3(0.95f, 0.3f, 0.95f), 0.06f).Box(0, new Vector3(0, height / 2, 0), new Vector3(0.6f, height, 0.6f), 0.08f)
                 .Box(2, new Vector3(0, 1.7f, 0), new Vector3(0.63f, 0.05f, 0.63f), 0.01f).Box(1, new Vector3(0, 2.6f, 0), new Vector3(0.72f, 0.3f, 0.72f), 0.05f);
             int count = 0;
-            foreach (float x in new[] { -3.2f, 3.2f }) foreach (float z in new[] { -2.4f, 2.8f }) Solid("Pillar" + count++, root.transform, new Vector3(x, 0, z), pillar, materials);
+            foreach (float x in new[] { -3.2f, 3.2f }) foreach (float z in new[] { -2.4f, 2.8f }) Solid("Pillar" + count++, root.transform, new Vector3(x, 0, z), pillar, props);
             var ladle = new MeshKit(3).Lathe(1, Vector3.zero, Vector3.zero, 20, new Vector2(0, 0), new Vector2(0.55f, 0), new Vector2(0.75f, 0.95f), new Vector2(0.82f, 0.98f), new Vector2(0.82f, 1.06f), new Vector2(0.66f, 1.06f), new Vector2(0.62f, 0.92f))
                 .Cylinder(2, new Vector3(0, 0.9f, 0), Vector3.zero, 0.64f, 0.06f, 20);
-            Solid("LadleLeft", root.transform, new Vector3(-4.9f, 0, 5.6f), ladle, materials);
-            Solid("LadleRight", root.transform, new Vector3(4.9f, 0, 5.6f), ladle, materials);
+            Solid("LadleLeft", root.transform, new Vector3(-4.9f, 0, 5.6f), ladle, props);
+            Solid("LadleRight", root.transform, new Vector3(4.9f, 0, 5.6f), ladle, props);
             // Low enough to shoot over, high enough to hide a Chaser's legs.
             var barrier = new MeshKit(3).Box(0, new Vector3(0, 0.35f, 0), new Vector3(1.5f, 0.7f, 0.3f), 0.06f).Box(1, new Vector3(0, 0.72f, 0), new Vector3(1.56f, 0.1f, 0.38f), 0.03f)
                 .Box(2, new Vector3(0, 0.35f, -0.16f), new Vector3(1.1f, 0.04f, 0.02f), 0.004f);
-            Solid("BarrierNear", root.transform, new Vector3(0, 0, -3.1f), barrier, materials);
-            Solid("BarrierFar", root.transform, new Vector3(0, 0, 3.4f), barrier, materials);
+            Solid("BarrierNear", root.transform, new Vector3(0, 0, -3.1f), barrier, props);
+            Solid("BarrierFar", root.transform, new Vector3(0, 0, 3.4f), barrier, props);
 
             foreach (float x in new[] { -channel, channel }) Lamp(root.transform, new Vector3(x, 1.1f, 0), new Color(1f, 0.45f, 0.15f), 14f, 9f);
             Lamp(root.transform, new Vector3(0, 1.6f, half - 1.6f), new Color(1f, 0.5f, 0.2f), 12f, 8f);
             var sun = new GameObject("Key Light", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 0.9f;
-            sun.color = new Color(1f, 0.9f, 0.8f);
+            sun.intensity = 1.5f;
+            sun.color = new Color(0.8f, 0.88f, 1f); // Cool from above, so the melt reads as the warm light.
             sun.shadows = LightShadows.None; // The roof beams and walls would put the whole hall in shadow.
             sun.transform.rotation = Quaternion.Euler(60, -30, 0);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.42f, 0.38f, 0.38f);
-            RenderSettings.ambientEquatorColor = new Color(0.4f, 0.28f, 0.22f);
-            RenderSettings.ambientGroundColor = new Color(0.25f, 0.15f, 0.1f);
+            RenderSettings.ambientSkyColor = new Color(0.68f, 0.76f, 0.92f);
+            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.56f, 0.54f);
+            RenderSettings.ambientGroundColor = new Color(0.42f, 0.27f, 0.2f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.17f, 0.115f, 0.1f);
+            RenderSettings.fogStartDistance = 6f;
+            RenderSettings.fogEndDistance = 30f;
+            var probe = new GameObject("Reflections").AddComponent<ReflectionProbe>(); // Taken once, when the hall opens.
+            probe.transform.SetParent(root.transform, false);
+            probe.transform.localPosition = new Vector3(0, 2f, -1f);
+            probe.size = new Vector3(16, 14, 18);
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.resolution = 128;
+            probe.hdr = true;
+            probe.boxProjection = true;
+            probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
+            probe.backgroundColor = new Color(0.03f, 0.024f, 0.03f);
 
             var arena = new GameObject("FoundryArena").transform;
             arena.SetParent(root.transform, false);

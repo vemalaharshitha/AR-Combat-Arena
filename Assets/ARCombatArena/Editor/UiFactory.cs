@@ -79,31 +79,110 @@ namespace ARCombatArena.EditorTools
             return text;
         }
 
-        public static void Backdrop(Transform canvas)
+        /// <summary>A picture that always fills the screen without being stretched.</summary>
+        public static Image Art(Transform parent, Sprite sprite)
         {
-            Image(Rect("Void", canvas, 0, 0, 1, 1), null, UiPalette.Void);
-            Color blue = UiPalette.Blue; blue.a = 0.30f;
-            Image(Rect("GlowBlue", canvas, -0.35f, -0.5f, 0.6f, 1.2f), UiSprites.Glow, blue);
-            Color cyan = UiPalette.Cyan; cyan.a = 0.13f;
-            Image(Rect("GlowCyan", canvas, 0.45f, 0.1f, 1.3f, 1.6f), UiSprites.Glow, cyan);
-            var grid = Rect("Grid", canvas, 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
-            grid.texture = UiSprites.Grid;
-            Color line = UiPalette.Cyan; line.a = 0.10f;
-            grid.color = line;
-            grid.raycastTarget = false;
-            grid.gameObject.AddComponent<BackdropDrift>();
+            var image = Image(Rect("Art", parent, 0, 0, 1, 1), sprite, Color.white);
+            var fit = image.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = sprite.rect.width / sprite.rect.height;
+            return image;
         }
 
-        public static Button Button(string name, Transform parent, float x0, float y0, float x1, float y1, string label, bool primary)
+        public static void Backdrop(Transform canvas)
+        {
+            Art(canvas, MenuArt.Import("Backdrop", Vector4.zero, false, true));
+            var shade = UiPalette.Void; shade.a = 0.8f;
+            Image(Rect("Shade", canvas, 0, 0, 1, 1), null, shade);
+        }
+
+        public static Button Button(string name, Transform parent, float x0, float y0, float x1, float y1, string label, bool primary, float size = 30)
         {
             var rect = Rect(name, parent, x0, y0, x1, y1);
-            var fill = Image(rect, UiSprites.Panel, primary ? UiPalette.Cyan : UiPalette.Panel);
+            var glass = UiPalette.Panel; glass.a = 0.78f;
+            var fill = Image(rect, MenuArt.Slant, primary ? UiPalette.Blue : glass);
             fill.raycastTarget = true;
-            if (!primary) Image(Rect("Outline", rect, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Cyan);
+            if (primary)
+            {
+                // Cyan runs into electric blue, and a highlight passes over it.
+                var window = Image(Rect("Shine", rect, 0, 0, 1, 1), MenuArt.Slant, Color.white);
+                window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                Image(Rect("Gradient", window.transform, 0, 0, 1, 1), MenuArt.Fade, UiPalette.Cyan);
+                var sheen = Rect("Sheen", window.transform, -0.4f, 0, -0.1f, 1);
+                Image(sheen, MenuArt.Sheen, new Color(1, 1, 1, 0.55f));
+                sheen.gameObject.AddComponent<UiSheen>();
+            }
+            var line = primary ? new Color(0.75f, 0.97f, 1f, 0.9f) : new Color(UiPalette.Cyan.r, UiPalette.Cyan.g, UiPalette.Cyan.b, 0.5f);
+            Image(Rect("Outline", rect, 0, 0, 1, 1), MenuArt.SlantLine, line);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = fill;
-            Text("Label", rect, 0.06f, 0, 0.94f, 1, label, 30, primary ? UiPalette.Void : UiPalette.Cyan, TextAlignmentOptions.Center, true, 6);
+            rect.gameObject.AddComponent<UiPress>();
+            Text("Label", rect, 0.1f, 0, 0.9f, 1, label, size, UiPalette.Text, TextAlignmentOptions.Center, true, 6);
             return button;
+        }
+
+        /// <summary>An icon with a name, for the bar at the bottom of the main menu.</summary>
+        public static Button NavItem(string name, Transform parent, float x0, float x1, Sprite icon, string label, bool available)
+        {
+            var rect = Rect(name, parent, x0, 0, x1, 1);
+            var fill = Image(rect, null, new Color(0.18f, 0.9f, 1f, 1f));
+            fill.raycastTarget = true;
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = fill;
+            var colours = button.colors;
+            colours.normalColor = colours.selectedColor = colours.disabledColor = new Color(1, 1, 1, 0);
+            colours.highlightedColor = new Color(1, 1, 1, 0.1f);
+            colours.pressedColor = new Color(1, 1, 1, 0.25f);
+            button.colors = colours;
+            button.interactable = available;
+            rect.gameObject.AddComponent<UiPress>();
+            var strength = available ? 1f : 0.5f;
+            var art = Image(Rect("Icon", rect, 0, 0.5f, 0, 0.5f), icon, new Color(UiPalette.Cyan.r, UiPalette.Cyan.g, UiPalette.Cyan.b, strength));
+            art.rectTransform.sizeDelta = new Vector2(46, 46);
+            art.rectTransform.anchoredPosition = new Vector2(46, 0);
+            var title = Text("Label", rect, 0, available ? 0.2f : 0.42f, 1, available ? 0.8f : 0.8f, label, 23, new Color(1, 1, 1, available ? 1f : 0.62f), TextAlignmentOptions.Left, true, 3);
+            title.margin = new Vector4(82, 0, 4, 0);
+            if (!available)
+            {
+                var later = Text("Later", rect, 0, 0.16f, 1, 0.42f, "COMING LATER", 15, UiPalette.Muted, TextAlignmentOptions.Left, false, 3);
+                later.margin = new Vector4(82, 0, 4, 0);
+            }
+            return button;
+        }
+
+        public static Slider Slider(string name, Transform parent, float x0, float y0, float x1, float y1)
+        {
+            var rect = Rect(name, parent, x0, y0, x1, y1);
+            Image(rect, null, Color.clear).raycastTarget = true; // Easy to hit with a thumb.
+            var track = Rect("Track", rect, 0, 0.5f, 1, 0.5f);
+            track.sizeDelta = new Vector2(0, 8);
+            Image(track, null, UiPalette.Line);
+            var area = Rect("FillArea", rect, 0, 0.5f, 1, 0.5f);
+            area.sizeDelta = new Vector2(0, 8);
+            var fill = Rect("Fill", area, 0, 0, 1, 1);
+            Image(fill, null, UiPalette.Cyan);
+            var handles = Rect("Handles", rect, 0, 0.5f, 1, 0.5f);
+            var handle = Rect("Handle", handles, 0, 0.5f, 0, 0.5f);
+            handle.sizeDelta = new Vector2(54, 44);
+            var knob = Image(handle, MenuArt.Slant, UiPalette.Text);
+            knob.raycastTarget = true;
+            var slider = rect.gameObject.AddComponent<Slider>();
+            slider.fillRect = fill;
+            slider.handleRect = handle;
+            slider.targetGraphic = knob;
+            return slider;
+        }
+
+        public static Toggle Toggle(string name, Transform parent, float x0, float y0, float x1, float y1)
+        {
+            var rect = Rect(name, parent, x0, y0, x1, y1);
+            var box = Image(rect, MenuArt.Slant, UiPalette.Line);
+            box.raycastTarget = true;
+            var on = Image(Rect("On", rect, 0.44f, 0.1f, 0.98f, 0.9f), MenuArt.Slant, UiPalette.Cyan);
+            var toggle = rect.gameObject.AddComponent<Toggle>();
+            toggle.targetGraphic = box;
+            toggle.graphic = on;
+            return toggle;
         }
 
         public static TMP_InputField Input(string name, Transform parent, float x0, float y0, float x1, float y1)
@@ -127,18 +206,38 @@ namespace ARCombatArena.EditorTools
             return input;
         }
 
-        public static SelectableCard Card(string name, Transform parent, float x0, float y0, float x1, float y1, float titleSize)
+        public static SelectableCard Card(string name, Transform parent, float x0, float y0, float x1, float y1, float titleSize, Sprite art = null, Sprite icon = null)
         {
             var rect = Rect(name, parent, x0, y0, x1, y1);
             var fill = Image(rect, UiSprites.Panel, UiPalette.Panel);
             fill.raycastTarget = true;
+            if (art != null)
+            {
+                var window = Image(Rect("Picture", rect, 0, 0, 1, 1), UiSprites.Panel, Color.white);
+                window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                Art(window.transform, art);
+                // Dark at the bottom, behind the words.
+                var dark = UiPalette.Void; dark.a = 0.95f;
+                Image(Rect("Shade", window.transform, 0, 0, 1, 0.72f), MenuArt.Rise, dark);
+            }
+            if (icon != null)
+            {
+                var sign = Image(Rect("Icon", rect, 0, 1, 0, 1), icon, UiPalette.Cyan);
+                sign.name = "Icon";
+                sign.rectTransform.sizeDelta = new Vector2(50, 50);
+                sign.rectTransform.anchoredPosition = new Vector2(58, -52);
+            }
             var outline = Image(Rect("Outline", rect, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
             var accent = Image(Rect("Accent", rect, 0, 0, 0, 0), null, UiPalette.Orange);
             accent.rectTransform.sizeDelta = new Vector2(56, 5);
             accent.rectTransform.anchoredPosition = new Vector2(52, 24);
-            var title = Text("Title", rect, 0, 0.42f, 1, 0.92f, name, titleSize, UiPalette.Text, TextAlignmentOptions.BottomLeft, true, 2);
+            var title = Text("Title", rect, 0, art != null ? 0.34f : 0.36f, 1, 0.92f, name, titleSize, UiPalette.Text, TextAlignmentOptions.BottomLeft, true, 2);
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = titleSize * 0.7f;
+            title.fontSizeMax = titleSize;
             title.margin = new Vector4(24, 0, 16, 0);
-            var caption = Text("Caption", rect, 0, 0.16f, 1, 0.40f, "", 20, UiPalette.Muted, TextAlignmentOptions.TopLeft);
+            var caption = Text("Caption", rect, 0, 0.12f, 1, art != null ? 0.32f : 0.34f, "", 20, UiPalette.Muted, TextAlignmentOptions.TopLeft);
             caption.margin = new Vector4(24, 0, 16, 0);
 
             var button = rect.gameObject.AddComponent<Button>();

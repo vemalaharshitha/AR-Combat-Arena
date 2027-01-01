@@ -125,13 +125,16 @@ namespace ARCombatArena.Combat
             return false;
         }
 
+        // A robot with claws and cannons shoots on sight. It walks while it recovers, or it would never come close enough to claw.
+        private bool ClosesIn => tuning.meleeRange > 0f && tuning.shotRange > 0f;
+
         /// <summary>Forward speed from -1 to 1. Robots back away when the player walks into them.</summary>
         public float Advance(float distance)
         {
             if (Act != EnemyAct.Approach && Act != EnemyAct.Recover) return 0f;
             float gap = distance - tuning.preferredRange;
             if (gap < -0.1f) return -1f;
-            return gap > 0.1f && Act == EnemyAct.Approach ? 1f : 0f;
+            return gap > 0.1f && (Act == EnemyAct.Approach || ClosesIn) ? 1f : 0f;
         }
 
         /// <summary>Sideways speed, as a share of normal speed.</summary>

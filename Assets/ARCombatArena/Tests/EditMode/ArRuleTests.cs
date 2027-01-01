@@ -103,6 +103,9 @@ namespace ARCombatArena.Tests
             Assert.IsTrue(SurfaceRules.Blocks(seen, wall, half, true, new Vector3(0, 0, 1.7f)), "In front of the wall");
             Assert.IsTrue(SurfaceRules.Blocks(seen, wall, half, true, new Vector3(0, 0, 2.2f)), "Inside the wall");
             Assert.IsFalse(SurfaceRules.Blocks(seen, wall, half, true, new Vector3(0, 0, 1f)), "Clear of the wall");
+            Assert.IsTrue(SurfaceRules.Separates(seen, wall, half, Vector3.zero, new Vector3(0, 0, 2.5f)), "Behind the wall is another room");
+            Assert.IsFalse(SurfaceRules.Separates(seen, wall, half, Vector3.zero, new Vector3(0, 0, 1.5f)), "Same side of the wall");
+            Assert.IsFalse(SurfaceRules.Separates(seen, wall, half, new Vector3(3, 0, 0), new Vector3(3, 0, 2.5f)), "Past the end of the wall");
         }
 
         [Test] public void EveryPhase_TellsThePlayerWhatToDo()

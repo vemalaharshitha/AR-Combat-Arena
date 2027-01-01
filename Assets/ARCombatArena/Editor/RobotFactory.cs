@@ -211,8 +211,8 @@ namespace ARCombatArena.EditorTools
             }
             return new[]
             {
-                Lit(robot + "Armour", armour, 0.55f, 0.55f, Color.black),
-                Lit(robot + "Metal", new Color(0.42f, 0.45f, 0.5f), 0.9f, 0.62f, Color.black),
+                Surfaces.Material(robot + "Armour", "Paint", armour * 1.5f, 0.85f, 2.4f, 0.8f),
+                Surfaces.Material(robot + "Metal", "Steel", new Color(0.46f, 0.49f, 0.54f), 0.88f, 3f, 0.6f),
                 Lit(robot + "Glow", glow * 0.4f, 0f, 0.6f, glow.linear * 1.3f)
             };
         }
@@ -240,10 +240,26 @@ namespace ARCombatArena.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
             if (existing == null) { AssetDatabase.CreateAsset(asset, path); return asset; }
-            EditorUtility.CopySerialized(asset, existing);
+            // Copying a mesh byte for byte leaves the old shape on the graphics card until the next start.
+            if (asset is Mesh from && existing is Mesh to) CopyMesh(from, to);
+            else EditorUtility.CopySerialized(asset, existing);
             UnityEngine.Object.DestroyImmediate(asset);
             EditorUtility.SetDirty(existing);
             return existing;
+        }
+
+        private static void CopyMesh(Mesh from, Mesh to)
+        {
+            to.Clear();
+            to.name = from.name;
+            to.indexFormat = from.indexFormat;
+            to.vertices = from.vertices;
+            to.normals = from.normals;
+            to.tangents = from.tangents;
+            to.uv = from.uv;
+            to.subMeshCount = from.subMeshCount;
+            for (int i = 0; i < from.subMeshCount; i++) to.SetTriangles(from.GetTriangles(i), i);
+            to.RecalculateBounds();
         }
 
         /// <summary>Evenly spaced keys on joint rotations (degrees) and positions (metres).</summary>

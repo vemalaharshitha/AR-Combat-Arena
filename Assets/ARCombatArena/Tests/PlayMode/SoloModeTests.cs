@@ -20,13 +20,16 @@ namespace ARCombatArena.Tests
         private const float Tick = 1f / 30f;
         private CombatDirector director;
         private CombatHud hud;
+        private Walker walker;
+        private Objective aimedAt;
 
-        [SetUp] public void Reset() => UnityEngine.Random.InitState(11);
+        [SetUp] public void Reset() => Repeatable.Start(11);
 
         [UnityTearDown] public IEnumerator TearDown()
         {
             while (GameRoot.Instance.Scenes.IsTransitioning) yield return null;
             Time.timeScale = 1f;
+            Repeatable.Stop();
             SceneManager.LoadScene(nameof(SceneId.Results));
             yield return null;
             yield return null;
@@ -58,6 +61,9 @@ namespace ARCombatArena.Tests
                 Object.FindFirstObjectByType<ArHud>().Action.onClick.Invoke();
             }
             yield return WaitFor(() => hud.BriefingVisible, 5, "briefing");
+            walker = new Walker(director, Tick);
+            aimedAt = null;
+            Repeatable.Seed(11);
         }
 
         private void Choose(string name)
@@ -72,36 +78,24 @@ namespace ARCombatArena.Tests
         {
             var eye = director.Space.Viewer.transform;
             Vector3? target = null;
-            var goal = director.Objectives.OrderBy(o => Vector3.Distance(eye.position, o.Centre)).FirstOrDefault();
+            // It stays with one objective, rather than turning around whenever another one is nearer.
+            if (aimedAt == null || !director.Objectives.Contains(aimedAt)) aimedAt = director.Objectives.OrderBy(o => Vector3.Distance(eye.position, o.Centre)).FirstOrDefault();
+            var goal = aimedAt;
             var enemy = director.Enemies.Where(e => e.Alive).OrderBy(e => Vector3.Distance(eye.position, e.Chest)).FirstOrDefault();
             if (objectivesFirst && goal != null)
             {
                 target = goal.Centre;
-                if (goal.Kind == ObjectiveKind.Reactor && !InView(eye.position, goal)) WalkToSee(eye, goal);
+                if (!walker.Sees(walker.Floor, goal))
+                {
+                    // Around the pillar or crate on foot, as a player would.
+                    if (!walker.Walking) Assert.IsTrue(walker.Plan(spot => walker.Sees(spot, goal)), "An objective cannot be seen from anywhere the player can walk");
+                    walker.Step();
+                }
+                else walker.Stop();
             }
             else if (enemy != null) target = enemy.CoreOpen ? enemy.Core : enemy.Chest;
             director.Triggered = target.HasValue && !(objectivesFirst && goal != null && goal.Kind == ObjectiveKind.Core);
             if (target.HasValue) eye.rotation = Quaternion.LookRotation(target.Value - eye.position);
-        }
-
-        private static bool InView(Vector3 from, Objective goal)
-        {
-            Physics.SyncTransforms();
-            return Physics.Raycast(from, goal.Centre - from, out var hit, 30f) && (hit.collider.GetComponentInParent<Objective>() == goal || hit.collider.GetComponentInParent<Enemy>() != null);
-        }
-
-        /// <summary>Steps around a pillar or crate, as a player would.</summary>
-        private void WalkToSee(Transform eye, Objective goal)
-        {
-            for (int i = 0; i < 36; i++)
-            {
-                Vector3 floor = goal.transform.position + Quaternion.Euler(0, i * 70, 0) * Vector3.forward * (1.2f + 0.1f * (i / 6));
-                Vector3 spot = new Vector3(floor.x, eye.position.y, floor.z);
-                if (!director.Space.IsClear(floor) || !InView(spot, goal)) continue;
-                eye.position = spot;
-                return;
-            }
-            Assert.Fail("A reactor cannot be seen from anywhere near it");
         }
 
         private IEnumerator Fight(Func<bool> objectivesFirst, string picture = null, Func<bool> pictureWhen = null, float limitSeconds = 600)
@@ -236,14 +230,20 @@ namespace ARCombatArena.Tests
                     walked = true;
                     Assert.IsTrue(director.Space.IsClear(core.transform.position), "A core is never inside furniture");
                     var eye = director.Space.Viewer.transform;
-                    eye.position = new Vector3(core.transform.position.x + 0.3f, eye.position.y, core.transform.position.z);
-                    director.Step(Tick);
+                    Assert.IsTrue(walker.Plan(spot => SafeSpawn.FlatDistance(spot, core.transform.position) < 0.5f), "A core can always be reached on foot");
+                    director.Triggered = false;
+                    while (director.GoalsDone == 2 && walker.Walking)
+                    {
+                        walker.Step();
+                        eye.rotation = Quaternion.LookRotation(eye.position - core.Centre); // Looking away, so this is not a scan.
+                        director.Step(Tick);
+                    }
                     Assert.AreEqual(3, director.GoalsDone, "Reaching a core recovers it at once");
                 }
                 return director.Clock % 8 > 3;
             }, "Mission_Cores_" + place, () => director.Objectives.Any(o => o.Scanned > 0.4f && o.Scanned < 0.9f));
+            Assert.AreEqual(FightState.Won, director.State, $"{director.GoalsDone} cores after {director.Clock:F0}s");
             Assert.IsTrue(walked);
-            Assert.AreEqual(FightState.Won, director.State);
             Assert.AreEqual(5, director.GoalsDone);
             yield return Results(SessionOutcome.Completed, "Cores recovered");
         }
@@ -321,6 +321,16 @@ namespace ARCombatArena.Tests
             var config = Object.Instantiate(director.Variants[1]);
             config.player.health = 100000f;
             Assert.IsTrue(director.Begin(config));
+            var rifle = Object.FindFirstObjectByType<WeaponView>();
+            Assert.IsNotNull(rifle, "The player holds a rifle in the Foundry");
+            director.Triggered = true;
+            float strongest = 0f;
+            for (int i = 0; i < 5; i++) { director.Step(Tick); yield return null; strongest = Mathf.Max(strongest, rifle.Kick); }
+            director.Triggered = false;
+            Assert.Greater(director.Shots, 0);
+            Assert.Greater(strongest, 0.5f, "The rifle kicks when it fires");
+            for (int i = 0; i < 6; i++) yield return null;
+            Assert.AreEqual(0f, rifle.Kick, "It comes to rest when the player stops firing");
             yield return Fight(() => false, "Foundry_Fight", () => director.Enemies.Count(e => e.Alive && e.Brain.Act != EnemyAct.Appear) >= 2);
             Assert.AreEqual(FightState.Won, director.State);
             yield return Results(SessionOutcome.Completed, "Wave reached");

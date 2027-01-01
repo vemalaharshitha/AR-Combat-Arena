@@ -19,7 +19,7 @@ namespace ARCombatArena.AR
         public Camera Viewer => viewer;
         public bool Ready => Simulated || (session.Phase == ArPhase.Active && placer.Arena.gameObject.activeInHierarchy);
         public float RadiusScale => 1f;
-        public bool IsClear(Vector3 spot) => Simulated ? room.IsClear(spot, SurfaceRules.Clearance) : surfaces.IsClear(spot);
+        public bool IsClear(Vector3 spot) => Simulated ? room.IsClear(spot, SurfaceRules.Clearance) : surfaces.IsClear(spot) && !surfaces.WallBetween(placer.Arena.position, spot);
 
         private void Awake()
         {

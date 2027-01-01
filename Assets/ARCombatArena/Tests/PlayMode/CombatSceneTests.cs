@@ -27,7 +27,7 @@ namespace ARCombatArena.Tests
 
         [SetUp] public void Reset()
         {
-            UnityEngine.Random.InitState(7);
+            Repeatable.Start(7);
             animationsSeen.Clear();
             mostActive = 0;
             Time.timeScale = 1f;
@@ -37,6 +37,7 @@ namespace ARCombatArena.Tests
         {
             while (GameRoot.Instance.Scenes.IsTransitioning) yield return null;
             Time.timeScale = 1f;
+            Repeatable.Stop();
             SceneManager.LoadScene(nameof(SceneId.Results));
             yield return null;
             yield return null;
@@ -62,6 +63,7 @@ namespace ARCombatArena.Tests
             yield return WaitFor(() => SceneManager.GetActiveScene().name == nameof(SceneId.ARCombat) && !GameRoot.Instance.Scenes.IsTransitioning, 20, "ARCombat scene");
             director = Object.FindFirstObjectByType<CombatDirector>();
             hud = Object.FindFirstObjectByType<CombatHud>();
+            Repeatable.Seed(7);
         }
 
         private IEnumerator EnterRoom()

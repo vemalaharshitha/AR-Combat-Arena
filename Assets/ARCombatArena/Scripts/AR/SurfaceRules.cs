@@ -27,5 +27,15 @@ namespace ARCombatArena.AR
             if (vertical && Mathf.Abs(local.y) > Clearance) return false;
             return Mathf.Abs(local.x) <= halfSize.x + Clearance && Mathf.Abs(local.z) <= halfSize.y + Clearance;
         }
+
+        /// <summary>Whether a wall stands between two places on the floor, so that one of them is in another room.</summary>
+        public static bool Separates(Vector3 centre, Quaternion rotation, Vector2 halfSize, Vector3 from, Vector3 to)
+        {
+            from.y = to.y = centre.y; // As above: the wall counts at every height.
+            Vector3 a = Quaternion.Inverse(rotation) * (from - centre), b = Quaternion.Inverse(rotation) * (to - centre);
+            if (a.y * b.y >= 0f) return false; // Both on the same side.
+            Vector3 crossing = Vector3.Lerp(a, b, a.y / (a.y - b.y));
+            return Mathf.Abs(crossing.x) <= halfSize.x + Clearance && Mathf.Abs(crossing.z) <= halfSize.y + Clearance;
+        }
     }
 }

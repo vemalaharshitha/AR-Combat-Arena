@@ -22,7 +22,7 @@ namespace ARCombatArena.UI
             caption.text = captionText;
             button.interactable = available;
             title.color = available ? UiPalette.Text : UiPalette.Muted;
-            caption.color = UiPalette.Muted;
+            caption.color = Color.Lerp(UiPalette.Muted, UiPalette.Text, 0.35f);
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => onClick());
             SetSelected(false);

@@ -41,6 +41,17 @@ namespace ARCombatArena.AR
             return plane != null;
         }
 
+        /// <summary>Whether a detected wall stands between two places on the floor.</summary>
+        public bool WallBetween(Vector3 from, Vector3 to)
+        {
+            foreach (var plane in planes.trackables)
+            {
+                if (plane.subsumedBy != null || plane.trackingState == TrackingState.None || plane.alignment != PlaneAlignment.Vertical) continue;
+                if (SurfaceRules.Separates(plane.center, plane.transform.rotation, plane.extents, from, to)) return true;
+            }
+            return false;
+        }
+
         public bool IsClear(Vector3 spot)
         {
             foreach (var plane in planes.trackables)
