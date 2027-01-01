@@ -10,15 +10,20 @@ namespace ARCombatArena.Combat
     {
         private const float TurnDegreesPerSecond = 260f;
         private const float MinPlayerDistance = 0.7f;
+        private const float ArmourShare = 0.5f;
+        private const float CoreShare = 3f;
 
         [SerializeField] private EnemyKind kind;
         [SerializeField] private EnemyTuning tuning;
         [SerializeField] private RobotView view;
         [SerializeField] private Collider[] hitboxes;
         [SerializeField] private Transform[] muzzles;
+        [Tooltip("Only the boss has one. It opens after an attack when the fight has phases.")]
+        [SerializeField] private Collider core;
         [Tooltip("Where bolts aim from and where indicators point, in metres above the floor.")]
         [SerializeField] private float chestHeight = 0.9f;
 
+        private EnemyRole role;
         private float speed;
         private int strafeSide = 1;
 
@@ -29,22 +34,27 @@ namespace ARCombatArena.Combat
         public EnemyStats Stats { get; private set; }
         public IReadOnlyList<Transform> Muzzles => muzzles;
         public Vector3 Chest => transform.position + Vector3.up * chestHeight;
+        /// <summary>Whether the weak point is exposed.</summary>
+        public bool CoreOpen => Alive && role == EnemyRole.PhasedBoss && core != null && Brain.Act == EnemyAct.Recover;
+        public Vector3 Core => core != null ? core.transform.position : Chest;
         public bool Alive => Vitals != null && Vitals.Alive;
 
         /// <summary>Raised when an attack is carried out; the argument tells whether it is a shot.</summary>
         public event Action<Enemy, bool> Attacked;
         public event Action<Enemy> WarningStarted;
 
-        public void Begin(EnemyStats stats, double now, bool strafeRight)
+        public void Begin(EnemyStats stats, double now, bool strafeRight, EnemyRole enemyRole = EnemyRole.Normal)
         {
+            role = enemyRole;
             Stats = stats;
             speed = stats.speed;
             strafeSide = strafeRight ? 1 : -1;
             Vitals = new Vitals(stats.health);
-            Brain = new EnemyBrain(tuning, now);
+            Brain = new EnemyBrain(tuning.As(role), now);
             Brain.ActChanged += act => { if (act == EnemyAct.WindUp) WarningStarted?.Invoke(this); };
             gameObject.SetActive(true);
             foreach (var box in hitboxes) box.enabled = true;
+            if (core != null) core.gameObject.SetActive(false);
             view.Begin(Brain);
         }
 
@@ -61,8 +71,12 @@ namespace ARCombatArena.Combat
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toPlayer), TurnDegreesPerSecond * deltaTime);
                 moved = Walk(distance > 0.05f ? toPlayer / distance : transform.forward, distance, deltaTime, player, space, arenaRadius, others);
             }
+            if (core != null && core.gameObject.activeSelf != CoreOpen) core.gameObject.SetActive(CoreOpen);
             view.Tick(deltaTime, moved);
         }
+
+        /// <summary>How much of a shot's damage counts at this spot. Armour halves it; the open core triples it.</summary>
+        public float DamageShare(Collider spot) => role != EnemyRole.PhasedBoss ? 1f : CoreOpen && spot == core ? CoreShare : ArmourShare;
 
         /// <returns>True when this hit destroyed the robot.</returns>
         public bool Hit(float damage, Vector3 point, Vector3 normal, double now)
@@ -72,6 +86,7 @@ namespace ARCombatArena.Combat
             if (Vitals.Alive) return false;
             foreach (var box in hitboxes) box.enabled = false;
             Brain.Die(now);
+            if (core != null) core.gameObject.SetActive(false);
             return true;
         }
 

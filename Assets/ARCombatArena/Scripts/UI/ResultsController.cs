@@ -12,6 +12,7 @@ namespace ARCombatArena.UI
         [SerializeField] private TMP_Text modeValue;
         [SerializeField] private TMP_Text experienceValue;
         [SerializeField] private TMP_Text scoreValue;
+        [SerializeField] private TMP_Text waveLabel;
         [SerializeField] private TMP_Text waveValue;
         [SerializeField] private TMP_Text killsValue;
         [SerializeField] private TMP_Text timeValue;
@@ -30,7 +31,7 @@ namespace ARCombatArena.UI
             replayButton.interactable = session != null;
             if (session == null) return;
 
-            heading.text = Heading(session.Outcome);
+            heading.text = session.Mode.Id == GameModeId.PracticeArena ? "PRACTICE OVER" : Heading(session.Outcome);
             modeValue.text = session.Mode.DisplayName;
             experienceValue.text = session.Experience == CombatExperience.RealWorldAR ? "Real-World AR" : "Foundry";
             var report = session.Report;
@@ -38,7 +39,8 @@ namespace ARCombatArena.UI
             {
                 modeValue.text += ": " + report.Variant;
                 scoreValue.text = report.Score.ToString("N0") + (report.IsBest ? "  NEW BEST" : "");
-                waveValue.text = $"{report.Wave} of {report.WaveCount}";
+                waveLabel.text = report.ProgressLabel;
+                waveValue.text = report.Progress;
                 killsValue.text = report.Kills.ToString();
             }
             timeValue.text = FormatTime(report?.Seconds ?? session.DurationSeconds);

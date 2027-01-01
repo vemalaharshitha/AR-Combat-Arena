@@ -34,6 +34,14 @@ namespace ARCombatArena.UI
             game.StateChanged += OnStateChanged;
         }
 
+        // Escape on a computer, where the mouse is locked during a fight. Android reports its back button as the same key.
+        private void Update()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (game == null || keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (!game.Resume()) game.Pause();
+        }
+
         private void OnDestroy() { if (game != null) game.StateChanged -= OnStateChanged; }
 
         private void OnStateChanged(GameState previous, GameState next)

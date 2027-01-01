@@ -10564,10 +10564,12 @@ MonoBehaviour:
     recoverSeconds: 0.9
     strafe: 0
     enrageBelow: 0
+    patrol: 0
   view: {fileID: 564261607067620722}
   hitboxes:
   - {fileID: 2103023997485966460}
   muzzles: []
+  core: {fileID: 0}
   chestHeight: 0.8
 --- !u!136 &2103023997485966460
 CapsuleCollider:

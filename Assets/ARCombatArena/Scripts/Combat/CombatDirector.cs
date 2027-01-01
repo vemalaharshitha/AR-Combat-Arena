@@ -8,18 +8,20 @@ namespace ARCombatArena.Combat
     public enum FightState { Waiting, Fighting, OnHold, Won, Lost }
 
     /// <summary>
-    /// Runs a survival fight from the first wave to victory or defeat. It keeps its own clock, so pausing the game
+    /// Runs a fight of any solo mode from the first robot to victory or defeat. It keeps its own clock, so pausing the game
     /// or losing AR tracking stops every robot, bolt, reload and timer together.
     /// </summary>
     public sealed class CombatDirector : MonoBehaviour
     {
         private const float AimAssistRadius = 0.05f;
-        private const float ShotRange = 12f;
+        private const float ShotRange = 25f;
         private const float EndDelay = 2.5f;
         private const float ResupplyAfter = 2f;
+        private const int CoreScore = 500, ReactorScore = 750, SurviveScore = 2000;
 
         [SerializeField] private SurvivalConfig[] variants;
         [SerializeField] private Enemy[] enemyPrefabs;
+        [SerializeField] private Objective[] objectivePrefabs;
         [SerializeField] private Bolt boltPrefab;
         [SerializeField] private ShotEffects effects;
         [SerializeField] private CombatAudio sounds;
@@ -28,9 +30,12 @@ namespace ARCombatArena.Combat
         private readonly List<Enemy> pool = new List<Enemy>();
         private readonly List<Bolt> bolts = new List<Bolt>();
         private readonly Stack<Bolt> spareBolts = new Stack<Bolt>();
+        private readonly List<Objective> objectives = new List<Objective>();
         private readonly List<Vector3> occupied = new List<Vector3>();
         private readonly RaycastHit[] shotHits = new RaycastHit[16];
         private ICombatSpace space;
+        private FightSpace fightSpace;
+        private double goalStartedAt = -1;
         private double emptySince = -1;
         private float endIn;
         private double lastEmptyClick;
@@ -44,6 +49,18 @@ namespace ARCombatArena.Combat
         public Magazine Weapon { get; private set; }
         public int Score { get; private set; }
         public int Kills { get; private set; }
+        /// <summary>Cores recovered or reactors destroyed.</summary>
+        public int GoalsDone { get; private set; }
+        public int BossPhase { get; private set; }
+        public int Shots { get; private set; }
+        public int Hits { get; private set; }
+        public float Accuracy => Shots == 0 ? 0f : (float)Hits / Shots;
+        /// <summary>Seconds since the first robots were sent.</summary>
+        public double GoalSeconds => goalStartedAt < 0 ? 0 : Clock - goalStartedAt;
+        public double GoalSecondsLeft => Math.Max(0, Config.goalSeconds - GoalSeconds);
+        /// <summary>Objectives that are still to be dealt with.</summary>
+        public IReadOnlyList<Objective> Objectives => objectives;
+        public float Radius => Config.arenaRadius * space.RadiusScale;
         public IReadOnlyList<Enemy> Enemies => active;
         public IReadOnlyList<Bolt> Bolts => bolts;
         public CombatAudio Audio => sounds;
@@ -56,7 +73,29 @@ namespace ARCombatArena.Combat
         /// <summary>Raised when the player is hurt, with the direction the attack came from.</summary>
         public event Action<Vector3> PlayerHurt;
 
-        public void Attach(ICombatSpace combatSpace) => space = combatSpace;
+        public void Attach(ICombatSpace combatSpace)
+        {
+            space = combatSpace;
+            fightSpace = new FightSpace(this);
+        }
+
+        /// <summary>The arena as robots see it: they also walk around mission objectives.</summary>
+        private sealed class FightSpace : ICombatSpace
+        {
+            private const float Gap = 0.55f;
+            private readonly CombatDirector owner;
+            public FightSpace(CombatDirector owner) => this.owner = owner;
+            public Transform Arena => owner.space.Arena;
+            public Camera Viewer => owner.space.Viewer;
+            public bool Ready => owner.space.Ready;
+            public float RadiusScale => owner.space.RadiusScale;
+            public bool IsClear(Vector3 spot)
+            {
+                foreach (var objective in owner.objectives)
+                    if (objective.Kind == ObjectiveKind.Reactor && SafeSpawn.FlatDistance(spot, objective.transform.position) < Gap) return false;
+                return owner.space.IsClear(spot);
+            }
+        }
 
         private void Start()
         {
@@ -80,7 +119,9 @@ namespace ARCombatArena.Combat
             Waves.Started += OnWaveStarted;
             Waves.Cleared += OnWaveCleared;
             State = FightState.Fighting;
-            Announced?.Invoke("GET READY", "Robots are on their way.");
+            BossPhase = config.bossPhases > 1 ? 1 : 0;
+            Announced?.Invoke("GET READY", Briefing(config));
+            if (config.goal == FightGoal.Practice) Report(); // Practice ends from the pause menu, so its results are always up to date.
             return true;
         }
 
@@ -103,9 +144,10 @@ namespace ARCombatArena.Combat
                 if (Triggered) Fire();
                 Resupply();
                 Waves.Tick(Clock);
+                TickGoal(deltaTime);
                 if (State == FightState.Fighting && Waves.WantsSpawn(Clock, out var kind)) TrySpawn(kind);
             }
-            for (int i = active.Count - 1; i >= 0; i--) active[i].Tick(Clock, deltaTime, space, Config.arenaRadius, active);
+            for (int i = active.Count - 1; i >= 0; i--) active[i].Tick(Clock, deltaTime, fightSpace, Radius, active);
             TickBolts(deltaTime);
 
             if (State == FightState.Fighting || endIn <= 0f) return;
@@ -132,18 +174,151 @@ namespace ARCombatArena.Combat
                 return;
             }
             sounds.Play(CombatSound.PlayerShot);
+            Shots++;
             Haptics.Play(Haptic.Light);
 
             var eye = space.Viewer.transform;
             Physics.SyncTransforms(); // Robots have moved since the last physics step.
             bool found = Trace(eye.position, eye.forward, out var hit);
             effects.Show(eye, found ? hit.point : eye.position + eye.forward * ShotRange, found ? hit.normal : -eye.forward, found);
+            var objective = found ? hit.collider.GetComponentInParent<Objective>() : null;
+            if (objective != null && objective.Kind == ObjectiveKind.Reactor && !objective.Done) { HitReactor(objective, hit.point); return; }
             var enemy = found ? hit.collider.GetComponentInParent<Enemy>() : null;
             if (enemy == null || !enemy.Alive) return;
-            bool destroyed = enemy.Hit(Config.weapon.damage, hit.point, hit.normal, Clock);
+            bool destroyed = enemy.Hit(Config.weapon.damage * enemy.DamageShare(hit.collider), hit.point, hit.normal, Clock);
+            Hits++;
             HitRobot?.Invoke(destroyed);
             sounds.Play(CombatSound.RobotHit, hit.point);
+            if (enemy.Kind == EnemyKind.Boss && !destroyed) CheckBossPhase(enemy);
             if (destroyed) OnDestroyed(enemy);
+            if (Config.goal == FightGoal.Practice) Report();
+        }
+
+        private void HitReactor(Objective reactor, Vector3 point)
+        {
+            bool destroyed = reactor.Hit(Config.weapon.damage, Clock);
+            Hits++;
+            HitRobot?.Invoke(destroyed);
+            sounds.Play(CombatSound.RobotHit, point);
+            if (destroyed) OnGoalDone(reactor, ReactorScore, "REACTOR DOWN");
+        }
+
+        private void CheckBossPhase(Enemy boss)
+        {
+            if (Config.bossPhases <= 1) return;
+            float share = boss.Vitals.Health / boss.Vitals.MaxHealth;
+            int phase = Mathf.Clamp(1 + Mathf.FloorToInt((1f - share) * Config.bossPhases), 1, Config.bossPhases);
+            if (phase <= BossPhase) return;
+            BossPhase = phase;
+            int shooters = Config.robotsPerBossPhase / 2;
+            Waves.Reinforce(Config.robotsPerBossPhase - shooters, shooters);
+            sounds.Play(CombatSound.WaveStart);
+            Announced?.Invoke($"PHASE {phase}", phase == Config.bossPhases ? "It is furious. Attacks come faster now." : "It is calling for help.");
+        }
+
+        // ---- Goals other than clearing waves ----
+
+        private static string Briefing(SurvivalConfig config)
+        {
+            switch (config.goal)
+            {
+                case FightGoal.Survive: return $"Hold out for {config.goalSeconds:0} seconds.";
+                case FightGoal.RecoverCores: return "Walk to each core, or keep it in your sights to scan it.";
+                case FightGoal.DestroyReactors: return $"Shoot down all {config.goalCount} reactors.";
+                case FightGoal.Practice: return "These robots never attack.";
+                default: return config.bossPhases > 1 ? "Its armour is strong. Hit the green core when it opens." : "Robots are on their way.";
+            }
+        }
+
+        private void TickGoal(float deltaTime)
+        {
+            var goal = Config.goal;
+            if (goal == FightGoal.ClearWaves || Waves.Number == 0) return;
+            if (goalStartedAt < 0) goalStartedAt = Clock;
+            if (goal == FightGoal.Practice && Weapon.Reserve < Weapon.Capacity) Weapon.AddReserve(Weapon.Capacity - Weapon.Reserve);
+
+            if (goal == FightGoal.RecoverCores || goal == FightGoal.DestroyReactors)
+            {
+                // Cores appear one after the other, so the player keeps moving. Reactors all stand from the start.
+                int atOnce = goal == FightGoal.RecoverCores ? 1 : Config.goalCount;
+                if (objectives.Count < atOnce && GoalsDone + objectives.Count < Config.goalCount) TryPlaceObjective();
+                for (int i = objectives.Count - 1; i >= 0; i--)
+                    if (objectives[i].Tick(deltaTime, space.Viewer.transform)) OnGoalDone(objectives[i], CoreScore, "CORE RECOVERED");
+                if (State != FightState.Fighting) return;
+            }
+            if (Config.goalSeconds <= 0f || GoalSeconds < Config.goalSeconds) return;
+            if (goal == FightGoal.Survive) { Score += SurviveScore; Win("LINE HELD", "You made it."); }
+            else if (goal == FightGoal.Practice) Win("TIME IS UP", $"{Kills} robots, {Accuracy:P0} accuracy.");
+            else Lose("OUT OF TIME", Progress());
+        }
+
+        private void TryPlaceObjective()
+        {
+            Occupied();
+            if (!SafeSpawn.TryPick(space.Arena.position, Radius, space.Viewer.transform.position, occupied, () => UnityEngine.Random.value, fightSpace.IsClear, out var spot)) return;
+            var kind = Config.goal == FightGoal.RecoverCores ? ObjectiveKind.Core : ObjectiveKind.Reactor;
+            objectives.Add(Instantiate(Array.Find(objectivePrefabs, p => p.Kind == kind), spot, Quaternion.identity, space.Arena));
+        }
+
+        private void OnGoalDone(Objective objective, int score, string title)
+        {
+            objectives.Remove(objective);
+            GoalsDone++;
+            Score += score;
+            sounds.Play(CombatSound.WaveClear);
+            Haptics.Play(Haptic.Medium);
+            if (GoalsDone >= Config.goalCount) Win("MISSION COMPLETE", Progress() + ".");
+            else Announced?.Invoke(title, $"{Config.goalCount - GoalsDone} to go.");
+        }
+
+        /// <summary>Ends the fight early, with every robot shutting down.</summary>
+        private void Win(string title, string body)
+        {
+            foreach (var enemy in active)
+                if (enemy.Alive) enemy.Hit(float.MaxValue, enemy.Chest, Vector3.up, Clock);
+            End(FightState.Won, title, body);
+        }
+
+        private void Lose(string title, string body) => End(FightState.Lost, title, body);
+
+        private void End(FightState state, string title, string body)
+        {
+            State = state;
+            Triggered = false;
+            endIn = EndDelay;
+            Announced?.Invoke(title, body);
+        }
+
+        private void Occupied()
+        {
+            occupied.Clear();
+            foreach (var enemy in active) occupied.Add(enemy.transform.position);
+            foreach (var objective in objectives) occupied.Add(objective.transform.position);
+        }
+
+        /// <summary>How far the player got, in the words of this kind of fight.</summary>
+        public string Progress()
+        {
+            switch (Config.goal)
+            {
+                case FightGoal.Survive: return $"{ARCombatArena.UI.ResultsController.FormatTime(Math.Min(GoalSeconds, Config.goalSeconds))} of {ARCombatArena.UI.ResultsController.FormatTime(Config.goalSeconds)}";
+                case FightGoal.RecoverCores:
+                case FightGoal.DestroyReactors: return $"{GoalsDone} of {Config.goalCount}";
+                case FightGoal.Practice: return $"{Accuracy:P0} ({Hits} of {Shots})";
+                default: return Config.bossPhases > 1 ? $"{BossPhase} of {Config.bossPhases}" : $"{Waves.Number} of {Config.waveCount}";
+            }
+        }
+
+        private string ProgressLabel()
+        {
+            switch (Config.goal)
+            {
+                case FightGoal.Survive: return "Time held";
+                case FightGoal.RecoverCores: return "Cores recovered";
+                case FightGoal.DestroyReactors: return "Reactors destroyed";
+                case FightGoal.Practice: return "Accuracy";
+                default: return Config.bossPhases > 1 ? "Boss phase" : "Wave reached";
+            }
         }
 
         /// <summary>The nearest thing under the crosshair. A near miss counts as a hit, because a held phone is never still.</summary>
@@ -177,15 +352,17 @@ namespace ARCombatArena.Combat
 
         private void TrySpawn(EnemyKind kind)
         {
-            occupied.Clear();
-            foreach (var enemy in active) occupied.Add(enemy.transform.position);
+            Occupied();
             Vector3 player = space.Viewer.transform.position;
             // No free spot means the wave waits; a robot is never forced into furniture or onto the player.
-            if (!SafeSpawn.TryPick(space.Arena.position, Config.arenaRadius, player, occupied, () => UnityEngine.Random.value, space.IsClear, out var spot)) return;
+            if (!SafeSpawn.TryPick(space.Arena.position, Radius, player, occupied, () => UnityEngine.Random.value, fightSpace.IsClear, out var spot)) return;
             var spawned = Take(kind);
             Vector3 facing = Vector3.ProjectOnPlane(player - spot, Vector3.up);
             spawned.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(facing));
-            spawned.Begin(Config.StatsFor(kind, Waves.Number), Clock, UnityEngine.Random.value > 0.5f);
+            var stats = Config.StatsFor(kind, Waves.Number);
+            stats.speed *= Mathf.Sqrt(space.RadiusScale); // A larger arena should not mean waiting for robots.
+            var role = Config.goal == FightGoal.Practice ? EnemyRole.Passive : kind == EnemyKind.Boss && Config.bossPhases > 1 ? EnemyRole.PhasedBoss : EnemyRole.Normal;
+            spawned.Begin(stats, Clock, UnityEngine.Random.value > 0.5f, role);
             active.Add(spawned);
             Waves.Spawned(kind, Clock);
             sounds.Play(CombatSound.RobotAppears, spawned.Chest);
@@ -258,10 +435,7 @@ namespace ARCombatArena.Combat
             Haptics.Play(Player.Shield > 0f ? Haptic.Medium : Haptic.Heavy);
             PlayerHurt?.Invoke(from);
             if (Player.Alive) return;
-            State = FightState.Lost;
-            Triggered = false;
-            endIn = EndDelay;
-            Announced?.Invoke("ARENA LOST", $"You reached wave {Waves.Number} of {Config.waveCount}.");
+            Lose("ARENA LOST", $"{ProgressLabel()}: {Progress()}");
         }
 
         private void OnDestroyed(Enemy enemy)
@@ -276,6 +450,8 @@ namespace ARCombatArena.Combat
         private void OnWaveStarted(int number)
         {
             sounds.Play(CombatSound.WaveStart);
+            // Bosses and missions have their own announcements.
+            if (Config.goal != FightGoal.ClearWaves || Config.bossPhases > 1) return;
             Announced?.Invoke(Waves.IsFinalWave ? "FINAL WAVE" : $"WAVE {number}", $"{Waves.Plan.Total} robots incoming.");
         }
 
@@ -285,10 +461,7 @@ namespace ARCombatArena.Combat
             sounds.Play(CombatSound.WaveClear);
             if (Waves.Phase == WavePhase.Won)
             {
-                State = FightState.Won;
-                Triggered = false;
-                endIn = EndDelay;
-                Announced?.Invoke("ARENA SECURED", "Every robot is down.");
+                End(FightState.Won, "ARENA SECURED", "Every robot is down.");
                 return;
             }
             Player.Heal(Config.player.healPerWave);
@@ -303,11 +476,22 @@ namespace ARCombatArena.Combat
             foreach (var enemy in active) enemy.View.Freeze(hold);
         }
 
+        private void Report()
+        {
+            var session = GameRoot.Instance != null ? GameRoot.Instance.Game.Session : null;
+            if (session == null) return;
+            session.Report = new SessionReport
+            {
+                Variant = Config.displayName, Score = Score, Kills = Kills, Wave = Waves.Number, WaveCount = Config.waveCount, Seconds = Clock,
+                ProgressLabel = ProgressLabel(), Progress = Progress(), Ranked = Config.goal != FightGoal.Practice
+            };
+        }
+
         private void Finish()
         {
             var game = GameRoot.Instance != null ? GameRoot.Instance.Game : null;
             if (game == null || game.Session == null) return;
-            game.Session.Report = new SessionReport { Variant = Config.displayName, Score = Score, Kills = Kills, Wave = Waves.Number, WaveCount = Config.waveCount, Seconds = Clock };
+            Report();
             game.EndSession(State == FightState.Won ? SessionOutcome.Completed : SessionOutcome.Defeated);
         }
     }

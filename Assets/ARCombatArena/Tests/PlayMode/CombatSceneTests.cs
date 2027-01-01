@@ -322,13 +322,6 @@ namespace ARCombatArena.Tests
             Assert.Greater(director.Clock, clock);
         }
 
-        [UnityTest] public IEnumerator UnbuiltModes_SayWhatIsPlayable()
-        {
-            yield return OpenSession(GameModeId.SoloMissions);
-            yield return EnterRoom();
-            Assert.IsTrue(hud.VariantButtons.All(b => !b.gameObject.activeSelf), "Another mode must not pass itself off as survival");
-        }
-
         [UnityTest] public IEnumerator ArArena_FightAroundFurniture_AndHoldWhenTrackingIsLost()
         {
             phone = new FakeArDevice();

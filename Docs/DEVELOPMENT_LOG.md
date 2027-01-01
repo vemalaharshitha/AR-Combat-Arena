@@ -147,3 +147,13 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - This is the user's report. Phone model, Android version, drift and frame rate are not recorded yet.
 - **Not done:** any test on the iPhone.
 - Round 2 on the same Android phone was reported as passed, without details. A demo script was added: [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+## 2027-01-01: every solo mode and the Foundry
+- **Platform decision by the user:** Android is the first demonstration target and iOS the second; both stay supported.
+- **Boss Battles:** two fights with three phases, half damage through armour, a core that opens after each attack, and reinforcements.
+- **Solo Missions:** Hold the Line, Data Recovery, Sabotage. **Practice Arena:** Free Practice, 60-Second Drill; results are not ranked.
+- **Foundry:** a virtual hall for every solo mode, with a touch stick on phones. It needs no camera.
+- Escape (Android: back) pauses and resumes.
+- Each fight is a `SurvivalConfig` asset, so all modes share one set of combat rules.
+- Audit against the master brief: [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Results: [TESTING_REPORT.md](TESTING_REPORT.md).
+- **Not done:** playing this version on a phone.

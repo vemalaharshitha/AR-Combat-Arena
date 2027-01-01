@@ -1,0 +1,329 @@
+using System;
+using System.Collections;
+using System.Linq;
+using ARCombatArena.AR;
+using ARCombatArena.Combat;
+using ARCombatArena.Core;
+using ARCombatArena.UI;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace ARCombatArena.Tests
+{
+    /// <summary>Plays every boss, mission and drill in both battlefields, with a bot that uses the player's own controls.</summary>
+    public sealed class SoloModeTests
+    {
+        private const float Tick = 1f / 30f;
+        private CombatDirector director;
+        private CombatHud hud;
+
+        [SetUp] public void Reset() => UnityEngine.Random.InitState(11);
+
+        [UnityTearDown] public IEnumerator TearDown()
+        {
+            while (GameRoot.Instance.Scenes.IsTransitioning) yield return null;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(nameof(SceneId.Results));
+            yield return null;
+            yield return null;
+        }
+
+        private static IEnumerator WaitFor(Func<bool> condition, float seconds, string what)
+        {
+            float limit = Time.realtimeSinceStartup + seconds;
+            while (!condition())
+            {
+                Assert.Less(Time.realtimeSinceStartup, limit, "Timed out: " + what);
+                yield return null;
+            }
+        }
+
+        private IEnumerator Open(GameModeId mode, CombatExperience place)
+        {
+            while (GameRoot.Instance.Scenes.IsTransitioning) yield return null;
+            Assert.IsTrue(GameRoot.Instance.Game.StartSession(mode, place));
+            string scene = place == CombatExperience.Foundry ? nameof(SceneId.Foundry) : nameof(SceneId.ARCombat);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == scene && !GameRoot.Instance.Scenes.IsTransitioning, 20, scene);
+            director = Object.FindFirstObjectByType<CombatDirector>();
+            hud = Object.FindFirstObjectByType<CombatHud>();
+            if (place == CombatExperience.RealWorldAR)
+            {
+                var session = Object.FindFirstObjectByType<ArSessionController>();
+                yield return WaitFor(() => session.Phase == ArPhase.Unsupported, 5, "unsupported");
+                yield return null;
+                Object.FindFirstObjectByType<ArHud>().Action.onClick.Invoke();
+            }
+            yield return WaitFor(() => hud.BriefingVisible, 5, "briefing");
+        }
+
+        private void Choose(string name)
+        {
+            var button = hud.VariantButtons.Single(b => b.gameObject.activeInHierarchy && b.GetComponentInChildren<TMP_Text>().text == name.ToUpperInvariant());
+            button.onClick.Invoke();
+            Assert.AreEqual(FightState.Fighting, director.State);
+            Assert.AreEqual(name, director.Config.displayName);
+        }
+
+        private void Aim(bool objectivesFirst)
+        {
+            var eye = director.Space.Viewer.transform;
+            Vector3? target = null;
+            var goal = director.Objectives.OrderBy(o => Vector3.Distance(eye.position, o.Centre)).FirstOrDefault();
+            var enemy = director.Enemies.Where(e => e.Alive).OrderBy(e => Vector3.Distance(eye.position, e.Chest)).FirstOrDefault();
+            if (objectivesFirst && goal != null)
+            {
+                target = goal.Centre;
+                if (goal.Kind == ObjectiveKind.Reactor && !InView(eye.position, goal)) WalkToSee(eye, goal);
+            }
+            else if (enemy != null) target = enemy.CoreOpen ? enemy.Core : enemy.Chest;
+            director.Triggered = target.HasValue && !(objectivesFirst && goal != null && goal.Kind == ObjectiveKind.Core);
+            if (target.HasValue) eye.rotation = Quaternion.LookRotation(target.Value - eye.position);
+        }
+
+        private static bool InView(Vector3 from, Objective goal)
+        {
+            Physics.SyncTransforms();
+            return Physics.Raycast(from, goal.Centre - from, out var hit, 30f) && (hit.collider.GetComponentInParent<Objective>() == goal || hit.collider.GetComponentInParent<Enemy>() != null);
+        }
+
+        /// <summary>Steps around a pillar or crate, as a player would.</summary>
+        private void WalkToSee(Transform eye, Objective goal)
+        {
+            for (int i = 0; i < 36; i++)
+            {
+                Vector3 floor = goal.transform.position + Quaternion.Euler(0, i * 70, 0) * Vector3.forward * (1.2f + 0.1f * (i / 6));
+                Vector3 spot = new Vector3(floor.x, eye.position.y, floor.z);
+                if (!director.Space.IsClear(floor) || !InView(spot, goal)) continue;
+                eye.position = spot;
+                return;
+            }
+            Assert.Fail("A reactor cannot be seen from anywhere near it");
+        }
+
+        private IEnumerator Fight(Func<bool> objectivesFirst, string picture = null, Func<bool> pictureWhen = null, float limitSeconds = 600)
+        {
+            bool pictured = picture == null;
+            while (director.State == FightState.Fighting)
+            {
+                for (int i = 0; i < 8 && director.State == FightState.Fighting; i++)
+                {
+                    Aim(objectivesFirst());
+                    director.Step(Tick);
+                    Assert.LessOrEqual(director.Enemies.Count(e => e.Alive), 5);
+                    foreach (var enemy in director.Enemies)
+                        Assert.LessOrEqual(SafeSpawn.FlatDistance(enemy.transform.position, director.Space.Arena.position), director.Radius + 0.05f, "A robot left the arena");
+                    if (!pictured && pictureWhen()) break;
+                }
+                Assert.Less(director.Clock, limitSeconds, "The fight never ended");
+                yield return null;
+                if (pictured || !pictureWhen()) continue;
+                pictured = true;
+                yield return Snapshot.Take(picture);
+            }
+            Assert.IsTrue(pictured, picture + " was never seen");
+        }
+
+        private IEnumerator Results(SessionOutcome outcome, string label)
+        {
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == nameof(SceneId.Results), 20, "results");
+            var session = GameRoot.Instance.Game.Session;
+            Assert.AreEqual(outcome, session.Outcome);
+            Assert.AreEqual(label, session.Report.ProgressLabel);
+            yield return null;
+            Assert.IsTrue(Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None).Any(t => t.text == label), "The results show " + label);
+            Debug.Log($"[Playtest] {session.Experience} {session.Report.Variant}: {outcome}, {label} {session.Report.Progress}, score {session.Report.Score}, kills {session.Report.Kills}, {session.Report.Seconds:F0}s");
+        }
+
+        [UnityTest] public IEnumerator EveryFight_HasOneButton([Values] CombatExperience place)
+        {
+            int offered = 0;
+            foreach (var mode in GameRoot.Instance.Modes.Modes.Where(m => m.IsSelectable).ToArray())
+            {
+                yield return Open(mode.Id, place);
+                var names = hud.VariantButtons.Where(b => b.gameObject.activeInHierarchy).Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
+                CollectionAssert.AreEqual(director.Variants.Where(v => v.mode == mode.Id).Select(v => v.displayName.ToUpperInvariant()), names);
+                Assert.IsNotEmpty(names, mode.Id + " must be playable");
+                offered += names.Length;
+                if (mode.Id == GameModeId.SoloMissions) yield return Snapshot.Take("Missions_" + place);
+            }
+            Assert.AreEqual(9, offered);
+        }
+
+        [UnityTest] public IEnumerator Boss_HasThreePhases_AndItsCoreHurtsMost([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.BossBattles, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "The Warden"));
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            int phases = 0, helpers = 0;
+            bool opened = false;
+            director.Announced += (title, _) => { if (title.StartsWith("PHASE")) phases++; };
+            yield return Fight(() => { helpers = Mathf.Max(helpers, director.Enemies.Count(e => e.Kind != EnemyKind.Boss)); return false; }, "Boss_Core_" + place, () =>
+            {
+                var boss = director.Enemies.FirstOrDefault(e => e.Kind == EnemyKind.Boss);
+                if (boss == null || !boss.CoreOpen) return false;
+                opened = true;
+                var eye = director.Space.Viewer.transform;
+                Physics.SyncTransforms();
+                Assert.IsTrue(Physics.Raycast(eye.position, boss.Core - eye.position, out var hit, 30f) && hit.collider.GetComponentInParent<Enemy>() != null);
+                return boss.DamageShare(hit.collider) > 1f;
+            });
+            Assert.IsTrue(opened);
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.AreEqual(2, phases, "Two changes lead through three phases");
+            Assert.AreEqual(3, director.BossPhase);
+            Assert.Greater(helpers, 0, "It calls for help");
+            Assert.AreEqual(1 + 2 * config.robotsPerBossPhase, director.Kills);
+            yield return Results(SessionOutcome.Completed, "Boss phase");
+        }
+
+        [UnityTest] public IEnumerator SurvivalWarden_HasNoArmour()
+        {
+            yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
+            var config = Object.Instantiate(director.Variants[1]);
+            config.waveCount = 1;
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            Enemy boss = null;
+            while (director.State == FightState.Fighting)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    Aim(false);
+                    director.Step(Tick);
+                    boss = director.Enemies.FirstOrDefault(e => e.Kind == EnemyKind.Boss) ?? boss;
+                    if (boss != null) Assert.IsFalse(boss.CoreOpen);
+                }
+                Assert.Less(director.Clock, 300);
+                yield return null;
+            }
+            Assert.IsNotNull(boss);
+            Assert.AreEqual(1f, boss.DamageShare(null));
+        }
+
+        [UnityTest] public IEnumerator HoldTheLine_EndsWhenTheTimeIsUp([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.SoloMissions, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Hold the Line"));
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            yield return Fight(() => false, "Mission_Hold_" + place, () => director.Enemies.Count(e => e.Alive && e.Brain.Act != EnemyAct.Appear) >= 2);
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.AreEqual(90, director.GoalSeconds, 0.2);
+            Assert.Greater(director.Kills, config.firstWaveEnemies, "Robots keep coming");
+            Assert.AreEqual(0, director.Enemies.Count(e => e.Alive), "Every robot shuts down");
+            yield return Results(SessionOutcome.Completed, "Time held");
+        }
+
+        [UnityTest] public IEnumerator DataRecovery_ByScanning_AndByWalking([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.SoloMissions, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Data Recovery"));
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            bool walked = false;
+            float highest = 0f;
+            yield return Fight(() =>
+            {
+                var core = director.Objectives.FirstOrDefault();
+                if (core != null) highest = Mathf.Max(highest, core.Scanned);
+                if (!walked && director.GoalsDone == 2 && core != null)
+                {
+                    walked = true;
+                    Assert.IsTrue(director.Space.IsClear(core.transform.position), "A core is never inside furniture");
+                    var eye = director.Space.Viewer.transform;
+                    eye.position = new Vector3(core.transform.position.x + 0.3f, eye.position.y, core.transform.position.z);
+                    director.Step(Tick);
+                    Assert.AreEqual(3, director.GoalsDone, "Reaching a core recovers it at once");
+                }
+                return director.Clock % 8 > 3;
+            }, "Mission_Cores_" + place, () => director.Objectives.Any(o => o.Scanned > 0.4f && o.Scanned < 0.9f));
+            Assert.IsTrue(walked);
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.AreEqual(5, director.GoalsDone);
+            yield return Results(SessionOutcome.Completed, "Cores recovered");
+        }
+
+        [UnityTest] public IEnumerator Sabotage_IsWonByShootingEveryReactor([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.SoloMissions, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Sabotage"));
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            yield return Fight(() => director.Clock % 6 > 3, "Mission_Reactors_" + place, () => director.Objectives.Count == 3 && director.Shots > 20);
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.AreEqual(3, director.GoalsDone);
+            yield return Results(SessionOutcome.Completed, "Reactors destroyed");
+        }
+
+        [UnityTest] public IEnumerator Mission_IsLostWhenTimeRunsOut()
+        {
+            yield return Open(GameModeId.SoloMissions, CombatExperience.Foundry);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Sabotage"));
+            config.goalSeconds = 5f;
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            for (int i = 0; i < 400 && director.State == FightState.Fighting; i++) director.Step(Tick);
+            Assert.AreEqual(FightState.Lost, director.State);
+            Assert.AreEqual("OUT OF TIME", hud.Announcement);
+            yield return Results(SessionOutcome.Defeated, "Reactors destroyed");
+        }
+
+        [UnityTest] public IEnumerator Drill_CountsAccuracy_NeverHurts_AndEarnsNothing([Values] CombatExperience place)
+        {
+            int best = GameRoot.Instance.Save.Data.profile.bestScore, xp = GameRoot.Instance.Save.Data.profile.totalXp;
+            yield return Open(GameModeId.PracticeArena, place);
+            Choose("60-Second Drill");
+            int hits = 0;
+            director.HitRobot += _ => hits++;
+            yield return Fight(() => false, "Practice_" + place, () => director.Kills >= 2 && director.Enemies.Count(e => e.Alive) >= 2);
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.AreEqual(director.Player.MaxHealth, director.Player.Health);
+            Assert.AreEqual(director.Player.MaxShield, director.Player.Shield, "Practice robots never attack");
+            Assert.Greater(director.Kills, 8);
+            // The bot also fires at robots behind pillars, so its accuracy varies; the counting must not.
+            Assert.Greater(hits, 0);
+            Assert.AreEqual(hits, director.Hits);
+            Assert.AreEqual(director.Audio.Played[CombatSound.PlayerShot], director.Shots);
+            Assert.Less(director.Hits, director.Shots, "Misses count as well");
+            Assert.AreEqual((float)hits / director.Shots, director.Accuracy, 1e-5f);
+            yield return Results(SessionOutcome.Completed, "Accuracy");
+            Assert.AreEqual(best, GameRoot.Instance.Save.Data.profile.bestScore);
+            Assert.AreEqual(xp, GameRoot.Instance.Save.Data.profile.totalXp);
+        }
+
+        [UnityTest] public IEnumerator FreePractice_RunsUntilThePlayerStops_AndStillShowsResults()
+        {
+            yield return Open(GameModeId.PracticeArena, CombatExperience.Foundry);
+            Choose("Free Practice");
+            for (int i = 0; i < 30 * 150; i++)
+            {
+                Aim(false);
+                director.Step(Tick);
+                if (i % 60 == 0) yield return null;
+            }
+            Assert.AreEqual(FightState.Fighting, director.State, "There is no time limit");
+            Assert.Greater(director.Weapon.Loaded + director.Weapon.Reserve, 0, "Ammunition does not run out");
+            Object.FindFirstObjectByType<GameplayShellController>().EndButton.onClick.Invoke();
+            yield return Results(SessionOutcome.Abandoned, "Accuracy");
+        }
+
+        [UnityTest] public IEnumerator Foundry_IsPlayable_FromFirstWaveToTheWarden()
+        {
+            yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
+            Assert.IsFalse(Object.FindObjectsByType<TouchStick>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single().gameObject.activeSelf, "The stick is for phones");
+            var eye = director.Space.Viewer.transform;
+            Assert.IsTrue(director.Space.IsClear(new Vector3(eye.position.x, 0, eye.position.z)), "The player starts in a free spot");
+            var config = Object.Instantiate(director.Variants[1]);
+            config.player.health = 100000f;
+            Assert.IsTrue(director.Begin(config));
+            yield return Fight(() => false, "Foundry_Fight", () => director.Enemies.Count(e => e.Alive && e.Brain.Act != EnemyAct.Appear) >= 2);
+            Assert.AreEqual(FightState.Won, director.State);
+            yield return Results(SessionOutcome.Completed, "Wave reached");
+        }
+    }
+}

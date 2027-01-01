@@ -63,9 +63,9 @@ namespace ARCombatArena.EditorTools
             var modes = new List<GameModeDefinition>
             {
                 Mode(GameModeId.SoloSurvival, "Solo Survival", "Hold out against escalating waves of machines for as long as you can."),
-                Mode(GameModeId.SoloMissions, "Solo Missions", "Complete objectives against scripted enemy deployments."),
-                Mode(GameModeId.BossBattles, "Boss Battles", "Take on a single heavy machine with several phases and exposed weak points."),
-                Mode(GameModeId.PracticeArena, "Practice Arena", "Test weapons and aim at your own pace, with nothing at stake."),
+                Mode(GameModeId.SoloMissions, "Solo Missions", "Three missions: hold out, recover data cores, or destroy reactors."),
+                Mode(GameModeId.BossBattles, "Boss Battles", "Fight the Warden in three phases and hit its core when it opens."),
+                Mode(GameModeId.PracticeArena, "Practice Arena", "Practise your aim on robots that never attack."),
                 Mode(GameModeId.Duel1v1, "1v1 Duel", "One opponent. One arena.", true),
                 Mode(GameModeId.TeamBattle, "Team Battle", "Squad against squad.", true),
                 Mode(GameModeId.FreeForAll, "Free-for-All", "Every player for themselves.", true)
@@ -227,11 +227,10 @@ namespace ARCombatArena.EditorTools
 
         private static void BuildFoundry()
         {
-            NewScreen(out var safe);
-            var block = UiFactory.Rect("Notice", safe, 0.15f, 0.36f, 0.85f, 0.72f);
-            UiFactory.Text("Title", block, 0, 0.45f, 1, 1, "FOUNDRY", 84, UiPalette.Text, TextAlignmentOptions.Center, true, 8);
-            UiFactory.Text("Note", block, 0, 0.1f, 1, 0.4f, "The Foundry combat level arrives in Phase 6.", 28, UiPalette.Muted, TextAlignmentOptions.Center);
-            UiFactory.Entrance(block, new Vector2(0, -24), 0);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            UiFactory.EventSystem();
+            var safe = UiFactory.Safe(UiFactory.Canvas("Canvas", 0));
+            CombatBuilder.BuildFoundryScene(safe);
             BuildSessionControls(safe);
             SaveScene(SceneId.Foundry);
         }
@@ -267,13 +266,14 @@ namespace ARCombatArena.EditorTools
             var experience = Row(panel, "Battlefield", 0.65f, 0.80f);
             var score = Row(panel, "Score", 0.50f, 0.65f);
             var wave = Row(panel, "Wave reached", 0.35f, 0.50f);
+            var waveLabel = panel.Find("Wave reachedLabel").GetComponent<TMP_Text>();
             var kills = Row(panel, "Robots destroyed", 0.20f, 0.35f);
             var time = Row(panel, "Time", 0.05f, 0.20f);
             UiFactory.Entrance(panel, new Vector2(0, -30), 0.05f);
             var menu = UiFactory.Button("Menu", safe, 0.24f, 0.1f, 0.49f, 0.23f, "MAIN MENU", false);
             var replay = UiFactory.Button("Replay", safe, 0.51f, 0.1f, 0.76f, 0.23f, "PLAY AGAIN", true);
             var controller = new GameObject("ResultsController").AddComponent<ResultsController>();
-            UiFactory.Wire(controller, ("heading", heading), ("modeValue", mode), ("experienceValue", experience), ("scoreValue", score), ("waveValue", wave), ("killsValue", kills),
+            UiFactory.Wire(controller, ("heading", heading), ("modeValue", mode), ("experienceValue", experience), ("scoreValue", score), ("waveLabel", waveLabel), ("waveValue", wave), ("killsValue", kills),
                 ("timeValue", time), ("menuButton", menu), ("replayButton", replay));
             SaveScene(SceneId.Results);
         }

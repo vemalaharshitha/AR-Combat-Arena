@@ -5,6 +5,9 @@ namespace ARCombatArena.Combat
 {
     public enum EnemyAct { Appear, Approach, WindUp, Strike, Recover, Dead }
 
+    /// <summary>Normal, a practice robot that never attacks, or a boss fought in phases.</summary>
+    public enum EnemyRole { Normal, Passive, PhasedBoss }
+
     /// <summary>How a robot fights. Times are in seconds, distances in metres.</summary>
     [Serializable]
     public struct EnemyTuning
@@ -21,6 +24,20 @@ namespace ARCombatArena.Combat
         public float strafe;
         [Tooltip("Below this share of health the robot attacks faster. 0 turns it off.")]
         public float enrageBelow;
+
+        [Tooltip("Sideways movement while approaching; used by practice robots.")]
+        public float patrol;
+
+        public EnemyTuning As(EnemyRole role)
+        {
+            var tuning = this;
+            if (role == EnemyRole.PhasedBoss) tuning.enrageBelow = 1f / 3f; // Its last phase.
+            if (role != EnemyRole.Passive) return tuning;
+            tuning.meleeRange = tuning.shotRange = 0f;
+            tuning.preferredRange = 2.2f;
+            tuning.patrol = 0.7f;
+            return tuning;
+        }
 
         public static EnemyTuning For(EnemyKind kind)
         {
@@ -87,7 +104,7 @@ namespace ARCombatArena.Combat
                     break;
                 case EnemyAct.Approach:
                     if (!canSeePlayer) break;
-                    bool melee = distance <= tuning.meleeRange;
+                    bool melee = tuning.meleeRange > 0f && distance <= tuning.meleeRange;
                     if (!melee && distance > tuning.shotRange) break;
                     Shooting = !melee;
                     Enter(EnemyAct.WindUp, now);
@@ -118,7 +135,7 @@ namespace ARCombatArena.Combat
         }
 
         /// <summary>Sideways speed, as a share of normal speed.</summary>
-        public float Strafe => Act == EnemyAct.Recover ? tuning.strafe : 0f;
+        public float Strafe => Act == EnemyAct.Recover ? tuning.strafe : Act == EnemyAct.Approach ? tuning.patrol : 0f;
 
         public void Die(double now) => Enter(EnemyAct.Dead, now);
 

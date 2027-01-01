@@ -1,4 +1,36 @@
-# Testing report: Phase 2, AR survival
+# Testing report
+
+## Solo modes and Foundry, 2027-01-01
+
+Unity 6000.3.26f1 on Windows 11. Everything here ran on the development computer. **This version has not been played on a phone.**
+
+| Check | Result |
+| --- | --- |
+| EditMode tests (rules) | 60 of 60 passed |
+| PlayMode tests (real scenes) | 38 of 38 passed |
+| Android APK | Succeeded, 36 MB, SHA-256 `193c5384...`. ARM64, ARCore libraries, camera permission, ARCore optional. Unity counts 4 errors from sample images inside the ARCore package |
+| Windows | Succeeded, 0 errors, 101 MB. Started and ran for 20 s with a clean log |
+| iOS Xcode export | Succeeded, 0 errors. ARKit, Metal, camera text, iOS 16, no signing team. Not compiled by Xcode since `demo-v1` |
+
+A simulated player with perfect aim finished each fight below. The Warden, mission and Foundry demo runs used extra player health, so they prove that the fight can be completed, not that its difficulty is right.
+
+| Fight | Real-World AR scene (simulated room) | Foundry |
+| --- | --- | --- |
+| The Warden | 3 phases, 5 robots, 19 s | 3 phases, 5 robots, 18 s |
+| Hold the Line | 90 s held, 57 robots | 90 s held, 58 robots |
+| Data Recovery | 5 of 5 cores, 27 s | 5 of 5 cores, 26 s |
+| Sabotage | 3 of 3 reactors, 31 s | 3 of 3 reactors, 26 s; lost correctly when time ran out |
+| 60-Second Drill | Accuracy 74 % | Accuracy 55 % (shots at robots behind pillars count as misses) |
+| Professor Demo | 27 s | 29 s |
+
+**Not played to the end:** Warden Prime, and Full Survival in the Foundry. **Not tested:** the touch stick by hand, the Escape key, sound by ear, speed on a phone.
+
+| | |
+| --- | --- |
+| ![Foundry](Evidence/Foundry_Fight.jpg) Foundry, Solo Survival | ![Core](Evidence/Boss_Core_Foundry.jpg) The Warden with its core open |
+| ![Reactors](Evidence/Mission_Reactors_RealWorldAR.jpg) Sabotage in the simulated room | |
+
+## Phase 2, AR survival (`demo-v1`)
 
 Date: 2026-12-31. Code: commit `3668452`. Unity 6000.3.26f1 on Windows 11.
 

@@ -3,7 +3,7 @@
 Automated tests use a stand-in AR device written in C#. They prove that the game reacts correctly to what a phone reports.
 They cannot prove that a real camera, real tracking, touch, sound, vibration or frame rate is good enough. Only this list can.
 
-Primary device: iPhone 14 Pro Max. Secondary: an Android phone that supports ARCore.
+First: an Android phone that supports ARCore. Second: iPhone 14 Pro Max.
 Record for every run: device, OS version, commit hash, date, room, lighting.
 
 ## Before starting
@@ -64,7 +64,16 @@ Record for every run: device, OS version, commit hash, date, room, lighting.
 - [ ] Never more than five robots at once.
 - [ ] Hearing, comfort and fatigue: is ten waves too long?
 
-## 7. Performance
+## 7. Modes added on 2027-01-01
+
+- [ ] Boss Battles: the green core opens after an attack and is easy to see; hitting it takes much more health.
+- [ ] Data Recovery: walking to a core recovers it, and scanning works from a distance.
+- [ ] Sabotage: reactors stand on the floor and can be walked around.
+- [ ] Practice Arena: robots never attack, and ending from the pause menu shows the accuracy.
+- [ ] Foundry: the left stick walks, dragging on the right looks around, and dragging from FIRE aims while shooting.
+- [ ] Foundry: smooth on this phone, without the camera being used.
+
+## 8. Performance
 
 - [ ] Frame rate during wave 10 (Xcode or Android Studio profiler): ______ fps (goal: 60 on iPhone, 30 or more on Android).
 - [ ] Phone temperature after 15 minutes: normal / warm / hot. Any dimming or slowdown?

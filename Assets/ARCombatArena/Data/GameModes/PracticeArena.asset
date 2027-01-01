@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 3
   displayName: Practice Arena
-  description: Test weapons and aim at your own pace, with nothing at stake.
+  description: Practise your aim on robots that never attack.
   isMultiplayer: 0
   isSelectable: 1

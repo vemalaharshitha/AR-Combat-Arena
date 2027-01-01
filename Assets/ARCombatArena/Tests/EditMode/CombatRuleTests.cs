@@ -180,6 +180,59 @@ namespace ARCombatArena.Tests
             Assert.IsTrue(brain.Tick(5.05, 1f, true, 0.4f) && !brain.Shooting, "Shorter warning once enraged");
         }
 
+        [Test] public void Missions_KeepSendingRobots_AndNeverWinByClearingThem()
+        {
+            var config = SurvivalConfig.HoldTheLine();
+            var waves = new WaveDirector(config, 0);
+            double now = config.breakSeconds;
+            int sent = 0;
+            for (int i = 0; i < 2000; i++, now += 0.1)
+            {
+                waves.Tick(now);
+                if (waves.WantsSpawn(now, out var kind)) { waves.Spawned(kind, now); sent++; }
+                if (waves.Alive > 0) waves.Destroyed(now);
+                Assert.AreNotEqual(WavePhase.Won, waves.Phase);
+            }
+            Assert.Greater(sent, config.firstWaveEnemies * 3);
+            Assert.AreEqual(1, waves.Number);
+        }
+
+        [Test] public void Boss_StartsAlone_AndHelpMustAlsoBeDefeated()
+        {
+            var config = SurvivalConfig.Warden();
+            var waves = new WaveDirector(config, 0);
+            double now = config.breakSeconds;
+            waves.Tick(now);
+            Assert.AreEqual(1, waves.Remaining);
+            Assert.IsTrue(waves.WantsSpawn(now, out var first));
+            Assert.AreEqual(EnemyKind.Boss, first);
+            waves.Spawned(first, now);
+            waves.Reinforce(1, 1);
+            waves.Destroyed(now);
+            Assert.AreEqual(WavePhase.Fighting, waves.Phase, "Its helpers are still on the way");
+            for (int i = 0; i < 2; i++)
+            {
+                now += 10;
+                Assert.IsTrue(waves.WantsSpawn(now, out var kind));
+                waves.Spawned(kind, now);
+                waves.Destroyed(now);
+            }
+            Assert.AreEqual(WavePhase.Won, waves.Phase);
+        }
+
+        [Test] public void PracticeRobots_MoveButNeverAttack([Values] EnemyKind kind)
+        {
+            var brain = new EnemyBrain(EnemyTuning.For(kind).As(EnemyRole.Passive), 0);
+            bool moved = false;
+            for (double now = 0; now < 60; now += 0.05)
+            {
+                Assert.IsFalse(brain.Tick(now, (float)(now % 5), true, 0.2f));
+                Assert.IsTrue(brain.Act == EnemyAct.Appear || brain.Act == EnemyAct.Approach, "It attacked");
+                moved |= brain.Strafe > 0f;
+            }
+            Assert.IsTrue(moved);
+        }
+
         [Test] public void EverySound_HasItsOwnClip()
         {
             var clips = new HashSet<string>();

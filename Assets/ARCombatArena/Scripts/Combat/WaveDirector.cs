@@ -34,15 +34,33 @@ namespace ARCombatArena.Combat
 
         public void Tick(double now)
         {
+            if (Phase == WavePhase.Fighting && config.Endless && Waiting == 0) Load();
             if (Phase != WavePhase.Break || now < breakEndsAt) return;
             Number++;
             Plan = config.PlanFor(Number);
-            left[(int)EnemyKind.Chaser] = Plan.Chasers;
-            left[(int)EnemyKind.Shooter] = Plan.Shooters;
-            left[(int)EnemyKind.Boss] = Plan.Bosses;
+            Load();
             nextSpawnAt = now;
             Phase = WavePhase.Fighting;
             Started?.Invoke(Number);
+        }
+
+        private void Load()
+        {
+            left[(int)EnemyKind.Chaser] = Plan.Chasers;
+            left[(int)EnemyKind.Shooter] = Plan.Shooters;
+            left[(int)EnemyKind.Boss] = Plan.Bosses;
+        }
+
+        /// <summary>Adds robots to the running wave, such as the help a boss calls for.</summary>
+        public void Reinforce(int chasers, int shooters)
+        {
+            if (Phase != WavePhase.Fighting) return;
+            var plan = Plan;
+            plan.Chasers += chasers;
+            plan.Shooters += shooters;
+            Plan = plan;
+            left[(int)EnemyKind.Chaser] += chasers;
+            left[(int)EnemyKind.Shooter] += shooters;
         }
 
         /// <summary>Whether a robot is due, and which kind. Nothing is counted until <see cref="Spawned"/>, so a blocked spawn is simply retried.</summary>
@@ -71,7 +89,7 @@ namespace ARCombatArena.Combat
         {
             if (Phase != WavePhase.Fighting || Alive == 0) return;
             Alive--;
-            if (Remaining > 0) return;
+            if (Remaining > 0 || config.Endless) return;
             Phase = IsFinalWave ? WavePhase.Won : WavePhase.Break;
             breakEndsAt = now + config.breakSeconds;
             Cleared?.Invoke(Number);

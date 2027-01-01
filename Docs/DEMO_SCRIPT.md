@@ -2,10 +2,12 @@
 
 About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor and good light.
 
+**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) is the one already tested on the phone; it has Solo Survival only. The new version also has Boss Battles, Solo Missions, Practice Arena and the Foundry. Show the new one only after playing it on your phone.
+
 ## The day before
 - [ ] Play Professor Demo once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.
 - [ ] Record the screen during one good match. This is your backup video.
-- [ ] Check that `Builds\Windows\ARCombatArena.exe` starts on the laptop.
+- [ ] Check that `Builds\Windows\ARCombatArena.exe` starts on the laptop and that the laptop sound is on.
 - [ ] Do not change the app after this test.
 
 ## Ten minutes before
@@ -28,6 +30,18 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 
 **Best moment to show:** place the arena, then walk around it. It proves that this is real AR and not a picture on top of the camera.
 
+**With time left (new version):** start Boss Battles, The Warden, and say: "Its armour halves my damage. After each attack the green core opens, and that is when I shoot."
+
+## Laptop controls
+
+| Do | Key |
+| --- | --- |
+| Aim | Mouse |
+| Walk | W A S D |
+| Shoot | Left mouse button or Space |
+| Reload | R |
+| Pause | Esc (new version only) |
+
 ## If something goes wrong
 
 | Problem | Do this |
@@ -46,15 +60,15 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 
 **How do robots avoid furniture?** The game treats detected surfaces as obstacles. Furniture that was not scanned is not avoided, so scanning matters.
 
-**How was it tested?** 78 automated tests, complete matches played by a simulated player, and two rounds of checks on a real Android phone.
+**How was it tested?** 98 automated tests (78 in `demo-v1`), complete matches played by a simulated player, and two rounds of checks on a real Android phone.
 
 **Does it work on iPhone?** The iPhone version compiles with Apple's Xcode, but it has not been signed, installed or tested on an iPhone yet.
 
-**What is not finished?** Only Solo Survival is playable. The virtual Foundry world, missions and multiplayer are planned.
+**What is not finished?** Multiplayer. There is also only one weapon so far, and no shop or unlocks. In `demo-v1` only Solo Survival is playable.
 
 **Did you use AI or other help?** Answer honestly, and follow your college's rules. For example: "Yes. I used an AI coding assistant for the implementation. I set the goals, made the decisions and tested it on the phone." Say only what is true for you, and mention it yourself if your course requires that.
 
 ## Do not claim
 - That it works on iPhone.
-- That multiplayer, missions or the Foundry are playable.
+- That multiplayer is playable.
 - An exact frame rate. It has not been measured.

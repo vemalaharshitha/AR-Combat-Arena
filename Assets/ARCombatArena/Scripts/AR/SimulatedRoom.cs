@@ -12,14 +12,15 @@ namespace ARCombatArena.AR
     public sealed class SimulatedRoom : MonoBehaviour
     {
         private const float EyeHeight = 1.5f;
-        private const float WalkSpeed = 1.8f;
         private const float BodyRadius = 0.3f;
         private const float DegreesPerPixel = 0.1f;
 
         [SerializeField] private Transform arena;
         [SerializeField] private Transform start;
         [SerializeField] private Vector2 halfSize = new Vector2(3.6f, 3.6f);
+        [SerializeField, Min(0.1f)] private float walkSpeed = 1.8f;
         [SerializeField] private CombatDirector director;
+        [SerializeField] private TouchStick stick;
 
         private Camera viewer;
         private float yaw, pitch;
@@ -34,8 +35,9 @@ namespace ARCombatArena.AR
             viewer = arCamera;
             gameObject.SetActive(true);
             // The AR parts would keep fighting over the camera.
-            viewer.GetComponent<TrackedPoseDriver>().enabled = false;
-            viewer.GetComponent<ARCameraBackground>().enabled = false;
+            if (viewer.TryGetComponent<TrackedPoseDriver>(out var driver)) driver.enabled = false;
+            if (viewer.TryGetComponent<ARCameraBackground>(out var background)) background.enabled = false;
+            stick.gameObject.SetActive(Application.isMobilePlatform);
             viewer.fieldOfView = 60f;
             yaw = start.eulerAngles.y;
             pitch = 8f;
@@ -69,7 +71,8 @@ namespace ARCombatArena.AR
             if (Cursor.lockState == CursorLockMode.Locked && Mouse.current != null) drag = Mouse.current.delta.ReadValue();
             else if (Touchscreen.current != null)
                 foreach (var touch in Touchscreen.current.touches)
-                    if (touch.press.isPressed && touch.startPosition.ReadValue().x < Screen.width * 0.6f) drag = touch.delta.ReadValue();
+                    // The left side belongs to the stick. Dragging from the FIRE button aims while shooting.
+                    if (touch.press.isPressed && touch.startPosition.ReadValue().x > Screen.width * 0.35f) drag = touch.delta.ReadValue();
             yaw += drag.x * DegreesPerPixel;
             pitch = Mathf.Clamp(pitch - drag.y * DegreesPerPixel, -70f, 70f);
             viewer.transform.rotation = Quaternion.Euler(pitch, yaw, 0);
@@ -78,10 +81,10 @@ namespace ARCombatArena.AR
         private void Walk()
         {
             var keys = Keyboard.current;
-            if (keys == null) return;
-            var input = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0, (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
+            var input = new Vector3(stick.Value.x, 0, stick.Value.y);
+            if (keys != null) input += new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0, (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
             if (input == Vector3.zero) return;
-            Vector3 step = Quaternion.Euler(0, yaw, 0) * input.normalized * (WalkSpeed * Time.deltaTime);
+            Vector3 step = Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(input, 1f) * (walkSpeed * Time.deltaTime);
             // Each axis on its own, so the player slides along walls instead of sticking.
             Step(new Vector3(step.x, 0, 0));
             Step(new Vector3(0, 0, step.z));

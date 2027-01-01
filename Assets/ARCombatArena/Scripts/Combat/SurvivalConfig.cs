@@ -1,14 +1,30 @@
 using System;
+using ARCombatArena.Core;
 using UnityEngine;
 
 namespace ARCombatArena.Combat
 {
-    /// <summary>Everything that shapes one survival variant. Each variant is an asset, tuned in the Inspector.</summary>
+    /// <summary>What ends a fight in victory.</summary>
+    public enum FightGoal { ClearWaves, Survive, RecoverCores, DestroyReactors, Practice }
+
+    /// <summary>Everything that shapes one fight: a survival variant, boss, mission or drill. Each is an asset, tuned in the Inspector.</summary>
     [CreateAssetMenu(menuName = "AR Combat Arena/Survival Config")]
     public sealed class SurvivalConfig : ScriptableObject
     {
         public string displayName = "Full Survival";
         [TextArea] public string description = "";
+
+        [Header("Mode")]
+        [Tooltip("The menu entry that offers this fight.")]
+        public GameModeId mode = GameModeId.SoloSurvival;
+        public FightGoal goal = FightGoal.ClearWaves;
+        [Tooltip("Cores to recover or reactors to destroy.")]
+        [Min(0)] public int goalCount;
+        [Tooltip("Time to hold out or practise, or the time limit of a mission. 0 means no limit.")]
+        [Min(0f)] public float goalSeconds;
+        [Tooltip("More than 1 gives the boss armour, an exposed core and reinforcements.")]
+        [Range(1, 3)] public int bossPhases = 1;
+        [Min(0)] public int robotsPerBossPhase = 2;
 
         [Header("Waves")]
         [Min(1)] public int waveCount = 10;
@@ -19,6 +35,8 @@ namespace ARCombatArena.Combat
         [Min(1)] public int shootersFromWave = 2;
         [Range(0f, 1f)] public float shooterShare = 0.33f;
         public bool bossInFinalWave = true;
+        [Tooltip("The boss starts without an escort.")]
+        public bool bossAlone;
 
         [Header("Pacing")]
         [Min(0f)] public float breakSeconds = 6f;
@@ -45,6 +63,9 @@ namespace ARCombatArena.Combat
         [Tooltip("How far from the arena centre robots may go, in metres.")]
         [Range(1.5f, 5f)] public float arenaRadius = 2.6f;
 
+        /// <summary>Robots keep coming until the goal is reached.</summary>
+        public bool Endless => goal != FightGoal.ClearWaves;
+
         public EnemyStats StatsFor(EnemyKind kind, int wave)
         {
             var stats = kind == EnemyKind.Boss ? boss : kind == EnemyKind.Shooter ? shooter : chaser;
@@ -60,7 +81,7 @@ namespace ARCombatArena.Combat
             if (wave < 1 || wave > waveCount) throw new ArgumentOutOfRangeException(nameof(wave));
             bool hasBoss = bossInFinalWave && wave == waveCount;
             int total = Mathf.Min(firstWaveEnemies + extraEnemiesPerWave * (wave - 1), maxEnemiesPerWave);
-            if (hasBoss) total = Mathf.Max(1, total / 2); // The boss is the main threat of its wave.
+            if (hasBoss) total = bossAlone ? 0 : Mathf.Max(1, total / 2); // The boss is the main threat of its wave.
             int shooters = wave < shootersFromWave ? 0 : Mathf.RoundToInt(total * shooterShare);
             return new WavePlan
             {
@@ -98,6 +119,86 @@ namespace ARCombatArena.Combat
             config.boss.damage = 12f;
             return config;
         }
+
+        private static SurvivalConfig Make(GameModeId mode, string name, string description, Action<SurvivalConfig> set)
+        {
+            var config = CreateInstance<SurvivalConfig>();
+            config.mode = mode;
+            config.displayName = name;
+            config.description = description;
+            config.waveCount = 1;
+            config.bossInFinalWave = false;
+            config.shootersFromWave = 1;
+            config.breakSeconds = 4f;
+            config.chaser.damage = 8f;
+            config.shooter.damage = 6f;
+            set(config);
+            return config;
+        }
+
+        public static SurvivalConfig Warden() => Make(GameModeId.BossBattles, "The Warden", "Three phases. Hit the green core after each attack.", c =>
+        {
+            c.bossInFinalWave = c.bossAlone = true;
+            c.bossPhases = 3;
+            c.firstWaveMaxActive = 3;
+            c.boss = new EnemyStats { health = 700f, damage = 14f, speed = 0.6f, score = 3000 };
+        });
+
+        public static SurvivalConfig WardenPrime() => Make(GameModeId.BossBattles, "Warden Prime", "Faster, tougher and with more help.", c =>
+        {
+            c.bossInFinalWave = c.bossAlone = true;
+            c.bossPhases = 3;
+            c.robotsPerBossPhase = 4;
+            c.firstWaveMaxActive = 4;
+            c.boss = new EnemyStats { health = 1100f, damage = 20f, speed = 0.8f, score = 6000 };
+        });
+
+        public static SurvivalConfig HoldTheLine() => Make(GameModeId.SoloMissions, "Hold the Line", "Stay alive for 90 seconds.", c =>
+        {
+            c.goal = FightGoal.Survive;
+            c.goalSeconds = 90f;
+            c.firstWaveEnemies = 6;
+            c.firstWaveMaxActive = 3;
+        });
+
+        public static SurvivalConfig DataRecovery() => Make(GameModeId.SoloMissions, "Data Recovery", "Recover 5 cores in 3 minutes: walk to them, or aim to scan.", c =>
+        {
+            c.goal = FightGoal.RecoverCores;
+            c.goalCount = 5;
+            c.goalSeconds = 180f;
+            c.firstWaveEnemies = 5;
+            c.spawnInterval = 3f;
+        });
+
+        public static SurvivalConfig Sabotage() => Make(GameModeId.SoloMissions, "Sabotage", "Shoot down 3 reactors in 3 minutes.", c =>
+        {
+            c.goal = FightGoal.DestroyReactors;
+            c.goalCount = 3;
+            c.goalSeconds = 180f;
+            c.firstWaveEnemies = 5;
+            c.firstWaveMaxActive = 3;
+            c.spawnInterval = 3f;
+        });
+
+        public static SurvivalConfig FreePractice() => Make(GameModeId.PracticeArena, "Free Practice", "Robots that never attack. Pause to finish.", c =>
+        {
+            c.goal = FightGoal.Practice;
+            c.firstWaveEnemies = 6;
+            c.firstWaveMaxActive = 3;
+            c.breakSeconds = 2f;
+        });
+
+        public static SurvivalConfig TargetDrill() => Make(GameModeId.PracticeArena, "60-Second Drill", "How many can you hit in one minute?", c =>
+        {
+            c.goal = FightGoal.Practice;
+            c.goalSeconds = 60f;
+            c.firstWaveEnemies = 6;
+            c.firstWaveMaxActive = 4;
+            c.spawnInterval = 0.6f;
+            c.breakSeconds = 3f;
+            c.chaser.health = 42f;
+            c.shooter.health = 28f;
+        });
     }
 
     [Serializable]

@@ -29,32 +29,63 @@ namespace ARCombatArena.EditorTools
             foreach (var dir in new[] { PrefabDir, DataDir, RoomDir }) Directory.CreateDirectory(dir);
             Config("FullSurvival", SurvivalConfig.Full);
             Config("ProfessorDemo", SurvivalConfig.ProfessorDemo);
+            Config("BossWarden", SurvivalConfig.Warden);
+            Config("BossWardenPrime", SurvivalConfig.WardenPrime);
+            Config("MissionHoldTheLine", SurvivalConfig.HoldTheLine);
+            Config("MissionDataRecovery", SurvivalConfig.DataRecovery);
+            Config("MissionSabotage", SurvivalConfig.Sabotage);
+            Config("PracticeFree", SurvivalConfig.FreePractice);
+            Config("PracticeDrill", SurvivalConfig.TargetDrill);
             BuildSounds();
             Robot(EnemyKind.Chaser, RobotFactory.BuildChaser(), new Color(1f, 0.45f, 0.12f));
             Robot(EnemyKind.Shooter, RobotFactory.BuildShooter(), new Color(0.2f, 0.8f, 1f));
             Robot(EnemyKind.Boss, RobotFactory.BuildBoss(), new Color(1f, 0.15f, 0.2f));
             BuildBolt();
+            BuildObjectives();
             AssetDatabase.SaveAssets();
         }
 
         public static void BuildScene(ArSceneBuilder.Rig rig, RectTransform safe)
         {
-            var directorObject = new GameObject("CombatDirector");
-            var director = directorObject.AddComponent<CombatDirector>();
-            var audio = new GameObject("CombatAudio").AddComponent<CombatAudio>();
-            audio.transform.SetParent(rig.Camera.transform, false); // Sounds without a place in the room stay with the player.
-            UiFactory.Wire(audio, ("sounds", Load<CombatSounds>(DataDir + "/CombatSounds.asset")));
-            UiFactory.Wire(director, ("boltPrefab", Load<GameObject>(PrefabDir + "/Bolt.prefab").GetComponent<Bolt>()), ("effects", BuildShotEffects()), ("sounds", audio));
-            UiFactory.WireArray(director, "variants", new Object[] { Load<SurvivalConfig>(DataDir + "/FullSurvival.asset"), Load<SurvivalConfig>(DataDir + "/ProfessorDemo.asset") });
-            UiFactory.WireArray(director, "enemyPrefabs", Enum.GetNames(typeof(EnemyKind))
-                .Select(name => (Object)Load<GameObject>($"{PrefabDir}/{name}.prefab").GetComponent<Enemy>()).ToArray());
-
-            var room = BuildRoom(director);
-            var space = directorObject.AddComponent<CombatSpace>();
+            var director = BuildDirector(rig.Camera);
+            var stick = BuildHud(safe, director);
+            var room = BuildRoom(director, stick);
+            var space = director.gameObject.AddComponent<CombatSpace>();
             UiFactory.Wire(space, ("session", rig.Session), ("placer", rig.Placer), ("surfaces", rig.Surfaces), ("room", room), ("viewer", rig.Camera), ("director", director));
-            BuildHud(safe, director);
             UiFactory.Wire(ArSceneBuilder.BuildHud(safe, rig), ("space", space), ("director", director));
             BuildGlow();
+        }
+
+        /// <summary>The Foundry scene: the same fights in a virtual factory hall.</summary>
+        public static void BuildFoundryScene(RectTransform safe)
+        {
+            var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.035f, 0.022f, 0.02f);
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 50f;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            var director = BuildDirector(camera);
+            var stick = BuildHud(safe, director);
+            var space = director.gameObject.AddComponent<FoundrySpace>();
+            UiFactory.Wire(space, ("room", BuildFoundryHall(director, stick)), ("viewer", camera), ("director", director));
+            BuildGlow();
+        }
+
+        private static CombatDirector BuildDirector(Camera camera)
+        {
+            var director = new GameObject("CombatDirector").AddComponent<CombatDirector>();
+            var audio = new GameObject("CombatAudio").AddComponent<CombatAudio>();
+            audio.transform.SetParent(camera.transform, false); // Sounds without a place in the room stay with the player.
+            UiFactory.Wire(audio, ("sounds", Load<CombatSounds>(DataDir + "/CombatSounds.asset")));
+            UiFactory.Wire(director, ("boltPrefab", Load<GameObject>(PrefabDir + "/Bolt.prefab").GetComponent<Bolt>()), ("effects", BuildShotEffects()), ("sounds", audio));
+            UiFactory.WireArray(director, "variants", new[] { "FullSurvival", "ProfessorDemo", "BossWarden", "BossWardenPrime", "MissionHoldTheLine", "MissionDataRecovery", "MissionSabotage", "PracticeFree", "PracticeDrill" }
+                .Select(name => (Object)Load<SurvivalConfig>($"{DataDir}/{name}.asset")).ToArray());
+            UiFactory.WireArray(director, "objectivePrefabs", Enum.GetNames(typeof(ObjectiveKind))
+                .Select(name => (Object)Load<GameObject>($"{PrefabDir}/Objective{name}.prefab").GetComponent<Objective>()).ToArray());
+            UiFactory.WireArray(director, "enemyPrefabs", Enum.GetNames(typeof(EnemyKind))
+                .Select(name => (Object)Load<GameObject>($"{PrefabDir}/{name}.prefab").GetComponent<Enemy>()).ToArray());
+            return director;
         }
 
         private static T Load<T>(string path) where T : Object
@@ -119,6 +150,18 @@ namespace ARCombatArena.EditorTools
                 capsule.radius = 0.24f;
                 hitbox = capsule;
                 if (kind == EnemyKind.Boss) muzzles = new Object[] { Muzzle(model, "Body/Hips/Torso/CannonL", 0.3f), Muzzle(model, "Body/Hips/Torso/CannonR", 0.3f) };
+            }
+
+            if (kind == EnemyKind.Boss)
+            {
+                var core = new GameObject("WeakPoint", typeof(MeshFilter), typeof(MeshRenderer), typeof(SphereCollider));
+                core.transform.SetParent(model.transform.Find("Body/Hips/Torso"), false);
+                core.transform.localPosition = new Vector3(0, 0.25f, 0.2f);
+                core.GetComponent<MeshFilter>().sharedMesh = RobotFactory.SaveAsset(new MeshKit(1).Sphere(0, Vector3.zero, 0.075f).Build("WeakPoint"), $"{RoomDir}/WeakPoint.asset");
+                core.GetComponent<MeshRenderer>().sharedMaterial = Lit("GoalGreen", new Color(0.2f, 0.8f, 0.35f), 0, 0.6f, new Color(0.25f, 2.4f, 0.6f));
+                core.GetComponent<SphereCollider>().radius = 0.11f; // A little larger than it looks.
+                UiFactory.Wire(enemy, ("core", core.GetComponent<SphereCollider>()));
+                core.SetActive(false);
             }
 
             var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -293,37 +336,18 @@ namespace ARCombatArena.EditorTools
 
         // ---- Simulated room ----
 
-        private static SimulatedRoom BuildRoom(CombatDirector director)
+        private static Material[] RoomMaterials() => new[]
+        {
+            Lit("RoomPanel", new Color(0.24f, 0.28f, 0.34f), 0.2f, 0.45f, Color.black),
+            Lit("RoomTrim", new Color(0.1f, 0.12f, 0.16f), 0.6f, 0.5f, Color.black),
+            Lit("RoomLight", new Color(0.1f, 0.5f, 0.6f), 0, 0.5f, new Color(0.1f, 1.6f, 2f))
+        };
+
+        private static SimulatedRoom BuildRoom(CombatDirector director, TouchStick stick)
         {
             var root = new GameObject("SimulatedRoom");
             root.transform.position = new Vector3(0, -20, 0); // Clear of anything AR places.
-            Material Lit(string name, Color colour, float metallic, float smooth, Color emission)
-            {
-                string path = $"{Root}/Art/Materials/AR/{name}.mat";
-                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (material == null)
-                {
-                    material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                    AssetDatabase.CreateAsset(material, path);
-                }
-                material.SetColor("_BaseColor", colour);
-                material.SetFloat("_Metallic", metallic);
-                material.SetFloat("_Smoothness", smooth);
-                if (emission.maxColorComponent > 0)
-                {
-                    material.EnableKeyword("_EMISSION");
-                    material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; // With None, URP switches the glow off again.
-                    material.SetColor("_EmissionColor", emission);
-                }
-                EditorUtility.SetDirty(material);
-                return material;
-            }
-            var materials = new[]
-            {
-                Lit("RoomPanel", new Color(0.24f, 0.28f, 0.34f), 0.2f, 0.45f, Color.black),
-                Lit("RoomTrim", new Color(0.1f, 0.12f, 0.16f), 0.6f, 0.5f, Color.black),
-                Lit("RoomLight", new Color(0.1f, 0.5f, 0.6f), 0, 0.5f, new Color(0.1f, 1.6f, 2f))
-            };
+            var materials = RoomMaterials();
             const float half = 4f, height = 3f;
             var shell = new MeshKit(3).Box(0, new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), 0.01f);
             for (int i = -3; i <= 3; i++)
@@ -358,9 +382,190 @@ namespace ARCombatArena.EditorTools
             start.SetParent(root.transform, false);
             start.localPosition = new Vector3(0, 0, -2.4f);
             var room = root.AddComponent<SimulatedRoom>();
-            UiFactory.Wire(room, ("arena", arena), ("start", start), ("director", director));
+            UiFactory.Wire(room, ("arena", arena), ("start", start), ("director", director), ("stick", stick));
             root.SetActive(false);
             return room;
+        }
+
+        // ---- Foundry ----
+
+        private static SimulatedRoom BuildFoundryHall(CombatDirector director, TouchStick stick)
+        {
+            const float half = 7.5f, height = 6f, channel = 6.6f;
+            var root = new GameObject("FoundryHall");
+            var materials = new[]
+            {
+                Lit("FoundryPanel", new Color(0.27f, 0.22f, 0.2f), 0.35f, 0.4f, Color.black),
+                Lit("FoundryTrim", new Color(0.11f, 0.095f, 0.09f), 0.7f, 0.5f, Color.black),
+                Lit("FoundryMelt", new Color(0.9f, 0.22f, 0.03f), 0, 0.4f, new Color(2.3f, 0.38f, 0.02f))
+            };
+            var shell = new MeshKit(3).Box(0, new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), 0.01f);
+            for (float i = -6f; i <= 6f; i += 1.5f)
+            {
+                shell.Box(1, new Vector3(i, 0.001f, 0), new Vector3(0.03f, 0.006f, half * 2), 0.001f);
+                shell.Box(1, new Vector3(0, 0.001f, i), new Vector3(half * 2, 0.006f, 0.03f), 0.001f);
+            }
+            for (int side = 0; side < 4; side++)
+            {
+                var turn = Quaternion.Euler(0, side * 90, 0);
+                var euler = new Vector3(0, side * 90, 0);
+                shell.Box(0, turn * new Vector3(0, height / 2, half + 0.1f), new Vector3(half * 2, height, 0.2f), 0.01f, euler);
+                shell.Box(1, turn * new Vector3(0, 0.2f, half - 0.05f), new Vector3(half * 2, 0.4f, 0.14f), 0.03f, euler);
+                shell.Box(1, turn * new Vector3(0, 3.4f, half - 0.06f), new Vector3(half * 2, 0.3f, 0.2f), 0.04f, euler);
+                for (int i = -2; i <= 2; i++) shell.Box(1, turn * new Vector3(i * 3f, height / 2, half - 0.08f), new Vector3(0.35f, height, 0.25f), 0.05f, euler);
+            }
+            foreach (float x in new[] { -channel, channel })
+            {
+                // Molten metal runs along both side walls, behind a kerb.
+                shell.Box(2, new Vector3(x, 0.05f, 0), new Vector3(0.9f, 0.1f, half * 2 - 0.3f), 0.01f);
+                shell.Box(1, new Vector3(x - Mathf.Sign(x) * 0.55f, 0.13f, 0), new Vector3(0.18f, 0.26f, half * 2 - 0.3f), 0.03f);
+            }
+            for (int i = -2; i <= 2; i++) shell.Box(1, new Vector3(0, height - 0.3f, i * 3f), new Vector3(half * 2, 0.35f, 0.3f), 0.05f); // Roof beams.
+            // The furnace mouth fills the far wall, so the player always knows which way they face.
+            shell.Box(1, new Vector3(0, 1.5f, half - 0.3f), new Vector3(3.4f, 3f, 0.6f), 0.12f, default, 0.85f)
+                .Box(2, new Vector3(0, 1.3f, half - 0.62f), new Vector3(1.8f, 1.5f, 0.1f), 0.05f)
+                .Cylinder(1, new Vector3(0, 4.3f, half - 0.5f), Vector3.zero, 0.5f, 3.2f, 18);
+            for (int i = -2; i <= 2; i++) shell.Box(1, new Vector3(i * 0.36f, 1.3f, half - 0.69f), new Vector3(0.07f, 1.5f, 0.06f), 0.015f);
+            foreach (float x in new[] { -4.2f, 4.2f }) shell.Cylinder(1, new Vector3(x, 4.4f, 0), new Vector3(90, 0, 0), 0.18f, half * 2 - 0.4f);
+            Solid("FoundryShell", root.transform, Vector3.zero, shell, materials);
+
+            var pillar = new MeshKit(3).Box(1, new Vector3(0, 0.15f, 0), new Vector3(0.95f, 0.3f, 0.95f), 0.06f).Box(0, new Vector3(0, height / 2, 0), new Vector3(0.6f, height, 0.6f), 0.08f)
+                .Box(2, new Vector3(0, 1.7f, 0), new Vector3(0.63f, 0.05f, 0.63f), 0.01f).Box(1, new Vector3(0, 2.6f, 0), new Vector3(0.72f, 0.3f, 0.72f), 0.05f);
+            int count = 0;
+            foreach (float x in new[] { -3.2f, 3.2f }) foreach (float z in new[] { -2.4f, 2.8f }) Solid("Pillar" + count++, root.transform, new Vector3(x, 0, z), pillar, materials);
+            var ladle = new MeshKit(3).Lathe(1, Vector3.zero, Vector3.zero, 20, new Vector2(0, 0), new Vector2(0.55f, 0), new Vector2(0.75f, 0.95f), new Vector2(0.82f, 0.98f), new Vector2(0.82f, 1.06f), new Vector2(0.66f, 1.06f), new Vector2(0.62f, 0.92f))
+                .Cylinder(2, new Vector3(0, 0.9f, 0), Vector3.zero, 0.64f, 0.06f, 20);
+            Solid("LadleLeft", root.transform, new Vector3(-4.9f, 0, 5.6f), ladle, materials);
+            Solid("LadleRight", root.transform, new Vector3(4.9f, 0, 5.6f), ladle, materials);
+            // Low enough to shoot over, high enough to hide a Chaser's legs.
+            var barrier = new MeshKit(3).Box(0, new Vector3(0, 0.35f, 0), new Vector3(1.5f, 0.7f, 0.3f), 0.06f).Box(1, new Vector3(0, 0.72f, 0), new Vector3(1.56f, 0.1f, 0.38f), 0.03f)
+                .Box(2, new Vector3(0, 0.35f, -0.16f), new Vector3(1.1f, 0.04f, 0.02f), 0.004f);
+            Solid("BarrierNear", root.transform, new Vector3(0, 0, -3.1f), barrier, materials);
+            Solid("BarrierFar", root.transform, new Vector3(0, 0, 3.4f), barrier, materials);
+
+            foreach (float x in new[] { -channel, channel }) Lamp(root.transform, new Vector3(x, 1.1f, 0), new Color(1f, 0.45f, 0.15f), 14f, 9f);
+            Lamp(root.transform, new Vector3(0, 1.6f, half - 1.6f), new Color(1f, 0.5f, 0.2f), 12f, 8f);
+            var sun = new GameObject("Key Light", typeof(Light)).GetComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 0.9f;
+            sun.color = new Color(1f, 0.9f, 0.8f);
+            sun.shadows = LightShadows.None; // The roof beams and walls would put the whole hall in shadow.
+            sun.transform.rotation = Quaternion.Euler(60, -30, 0);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.38f, 0.38f);
+            RenderSettings.ambientEquatorColor = new Color(0.4f, 0.28f, 0.22f);
+            RenderSettings.ambientGroundColor = new Color(0.25f, 0.15f, 0.1f);
+
+            var arena = new GameObject("FoundryArena").transform;
+            arena.SetParent(root.transform, false);
+            var start = new GameObject("PlayerStart").transform;
+            start.SetParent(root.transform, false);
+            start.localPosition = new Vector3(0, 0, -5.4f);
+            var room = root.AddComponent<SimulatedRoom>();
+            UiFactory.Wire(room, ("arena", arena), ("start", start), ("director", director), ("stick", stick));
+            var data = new SerializedObject(room);
+            data.FindProperty("halfSize").vector2Value = new Vector2(channel - 0.6f, half - 0.8f);
+            data.FindProperty("walkSpeed").floatValue = 3.2f;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return room;
+        }
+
+        private static void Lamp(Transform parent, Vector3 position, Color colour, float intensity, float range)
+        {
+            var lamp = new GameObject("MeltLight", typeof(Light)).GetComponent<Light>();
+            lamp.transform.SetParent(parent, false);
+            lamp.transform.localPosition = position;
+            lamp.type = LightType.Point;
+            lamp.color = colour;
+            lamp.intensity = intensity;
+            lamp.range = range;
+            lamp.shadows = LightShadows.None;
+        }
+
+        // ---- Mission objectives ----
+
+        private static void BuildObjectives()
+        {
+            var metal = RoomMaterials();
+            var green = Lit("GoalGreen", new Color(0.2f, 0.8f, 0.35f), 0, 0.6f, new Color(0.25f, 2.4f, 0.6f));
+            var core = new MeshKit(3).Box(2, Vector3.zero, new Vector3(0.2f, 0.2f, 0.2f), 0.04f, new Vector3(45, 0, 35))
+                .Box(1, Vector3.zero, new Vector3(0.36f, 0.03f, 0.36f), 0.01f).Box(1, Vector3.zero, new Vector3(0.03f, 0.36f, 0.03f), 0.01f);
+            SaveObjective(ObjectiveKind.Core, core, 0.95f, null, new[] { metal[0], metal[1], green });
+            var reactor = new MeshKit(3).Box(2, Vector3.zero, new Vector3(0.24f, 0.5f, 0.24f), 0.06f).Box(1, new Vector3(0, 0.3f, 0), new Vector3(0.42f, 0.08f, 0.42f), 0.02f)
+                .Box(1, new Vector3(0, -0.3f, 0), new Vector3(0.42f, 0.08f, 0.42f), 0.02f);
+            foreach (float x in new[] { -0.17f, 0.17f }) foreach (float z in new[] { -0.17f, 0.17f }) reactor.Box(0, new Vector3(x, 0, z), new Vector3(0.05f, 0.56f, 0.05f), 0.01f);
+            var stand = new MeshKit(3).Box(1, new Vector3(0, 0.06f, 0), new Vector3(0.62f, 0.12f, 0.62f), 0.03f).Box(0, new Vector3(0, 0.3f, 0), new Vector3(0.24f, 0.4f, 0.24f), 0.03f, default, 0.8f);
+            SaveObjective(ObjectiveKind.Reactor, reactor, 0.85f, stand, new[] { metal[0], metal[1], green });
+        }
+
+        private static void SaveObjective(ObjectiveKind kind, MeshKit turning, float centre, MeshKit stand, Material[] materials)
+        {
+            var go = new GameObject("Objective" + kind);
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(go.transform, false);
+            Transform Piece(string name, MeshKit kit, float y)
+            {
+                var piece = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                piece.transform.SetParent(visual.transform, false);
+                piece.transform.localPosition = new Vector3(0, y, 0);
+                piece.GetComponent<MeshFilter>().sharedMesh = RobotFactory.SaveAsset(kit.Build($"Objective_{kind}_{name}"), $"{RoomDir}/Objective{kind}{name}.asset");
+                piece.GetComponent<MeshRenderer>().sharedMaterials = materials;
+                return piece.transform;
+            }
+            var spinner = Piece("Turning", turning, centre);
+            if (stand != null) Piece("Stand", stand, 0);
+            var mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(mark.GetComponent<Collider>());
+            mark.name = "FloorGlow";
+            mark.transform.SetParent(visual.transform, false);
+            mark.transform.localPosition = new Vector3(0, 0.01f, 0);
+            mark.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            mark.transform.localScale = Vector3.one * (Objective.TouchDistance * 2.2f);
+            mark.GetComponent<MeshRenderer>().sharedMaterial = ArSceneBuilder.Unlit("GoalGlow", Glow, new Color(0.3f, 1f, 0.5f, 0.55f));
+            mark.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Object solid = null;
+            if (kind == ObjectiveKind.Reactor)
+            {
+                var capsule = go.AddComponent<CapsuleCollider>();
+                capsule.center = new Vector3(0, 0.62f, 0);
+                capsule.height = 1.24f;
+                capsule.radius = 0.27f;
+                solid = capsule;
+            }
+            var burst = Particles("Burst", go.transform, new Color(0.45f, 1f, 0.6f), 50, 0.9f, 2.6f, 0.04f, 180f, 0.6f);
+            burst.transform.localPosition = new Vector3(0, centre, 0);
+            var objective = go.AddComponent<Objective>();
+            UiFactory.Wire(objective, ("visual", visual), ("spinner", spinner), ("burst", burst));
+            if (solid != null) UiFactory.Wire(objective, ("solid", solid));
+            var data = new SerializedObject(objective);
+            data.FindProperty("kind").intValue = (int)kind;
+            data.FindProperty("centreHeight").floatValue = centre;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/Objective{kind}.prefab");
+            Object.DestroyImmediate(go);
+        }
+
+        private static Material Lit(string name, Color colour, float metallic, float smooth, Color emission)
+        {
+            string path = $"{Root}/Art/Materials/AR/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", colour);
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Smoothness", smooth);
+            if (emission.maxColorComponent > 0)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; // With None, URP switches the glow off again.
+                material.SetColor("_EmissionColor", emission);
+            }
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static void Solid(string name, Transform parent, Vector3 position, MeshKit kit, Material[] materials)
@@ -376,7 +581,7 @@ namespace ARCombatArena.EditorTools
 
         // ---- Display ----
 
-        private static void BuildHud(RectTransform safe, CombatDirector director)
+        private static TouchStick BuildHud(RectTransform safe, CombatDirector director)
         {
             var canvas = safe.GetComponentInParent<Canvas>();
             var ring = ArSceneBuilder.Paint("HudRing", 256, p => Edge(0.98f - p.magnitude, 40) * Edge(p.magnitude - 0.9f, 40));
@@ -428,6 +633,16 @@ namespace ARCombatArena.EditorTools
             var arrows = new Object[5];
             for (int i = 0; i < arrows.Length; i++) arrows[i] = Icon("EnemyArrow" + i, indicators, Vector2.zero, 64, arrow, UiPalette.Cyan);
 
+            var goalArrow = Icon("GoalArrow", indicators, Vector2.zero, 74, arrow, Color.white);
+
+            var stickBase = Icon("Stick", fightRect, new Vector2(170, 170), 280, disc, new Color(0.18f, 0.9f, 1f, 0.12f), Vector2.zero);
+            stickBase.raycastTarget = true;
+            Icon("Ring", stickBase.rectTransform, Vector2.zero, 280, ring, UiPalette.Line);
+            var knob = Icon("Knob", stickBase.rectTransform, Vector2.zero, 120, disc, new Color(0.18f, 0.9f, 1f, 0.45f));
+            var stick = stickBase.gameObject.AddComponent<TouchStick>();
+            UiFactory.Wire(stick, ("knob", knob.rectTransform));
+            stickBase.gameObject.SetActive(false); // Only virtual arenas on a phone show it.
+
             var fire = Icon("Fire", fightRect, new Vector2(-135, 135), 250, disc, new Color(0.18f, 0.9f, 1f, 0.22f), new Vector2(1, 0));
             fire.raycastTarget = true;
             Icon("Ring", fire.rectTransform, Vector2.zero, 250, ring, UiPalette.Cyan);
@@ -462,11 +677,12 @@ namespace ARCombatArena.EditorTools
             UiFactory.Image(brief, UiSprites.Panel, fill);
             UiFactory.Image(UiFactory.Rect("Outline", brief, 0, 0, 1, 1), UiSprites.Outline, UiPalette.Line);
             var heading = UiFactory.Text("Title", brief, 0.04f, 0.76f, 0.96f, 0.95f, "CHOOSE YOUR FIGHT", 38, UiPalette.Text, TextAlignmentOptions.Center, true, 5);
-            var buttons = new Object[2];
-            var notes = new Object[2];
-            for (int i = 0; i < 2; i++)
+            // CombatHud spreads as many of these as the mode has fights.
+            var buttons = new Object[3];
+            var notes = new Object[3];
+            for (int i = 0; i < 3; i++)
             {
-                float x = 0.04f + 0.47f * i;
+                float x = 0.04f + 0.25f * i;
                 notes[i] = UiFactory.Text("Note" + i, brief, x, 0.42f, x + 0.45f, 0.74f, "", 25, UiPalette.Muted, TextAlignmentOptions.Center);
                 buttons[i] = UiFactory.Button("Variant" + i, brief, x, 0.09f, x + 0.45f, 0.39f, "", i == 1);
             }
@@ -477,10 +693,11 @@ namespace ARCombatArena.EditorTools
                 ("fight", fight), ("healthFill", healthFill), ("shieldFill", shieldFill), ("healthText", healthText), ("waveText", waveText), ("statusText", status),
                 ("scoreText", scoreText), ("ammoText", ammoText), ("reserveText", reserve), ("reloadRing", progress), ("fireButton", hold), ("reloadButton", reloadButton),
                 ("crosshair", crosshair), ("hitMarker", hitMarker), ("damageFlash", flash), ("damageArrow", damageArrow), ("announcement", newsGroup),
-                ("announcementTitle", newsTitle), ("announcementBody", newsBody), ("bossBar", bossGroup), ("bossFill", bossFill));
+                ("announcementTitle", newsTitle), ("announcementBody", newsBody), ("bossBar", bossGroup), ("bossFill", bossFill), ("goalArrow", goalArrow));
             UiFactory.WireArray(hud, "variantButtons", buttons);
             UiFactory.WireArray(hud, "variantNotes", notes);
             UiFactory.WireArray(hud, "arrows", arrows);
+            return stick;
         }
 
         private static float Edge(float distance, float sharpness) => Mathf.Clamp01(distance * sharpness);

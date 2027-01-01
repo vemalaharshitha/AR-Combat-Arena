@@ -12,6 +12,11 @@ namespace ARCombatArena.Core
         /// <summary>Length of the fight itself, without scanning and placing.</summary>
         public double Seconds;
         public bool IsBest;
+        /// <summary>What the results screen shows for this kind of fight, such as "Cores recovered" and "3 of 5".</summary>
+        public string ProgressLabel;
+        public string Progress;
+        /// <summary>False for practice, which earns no XP and sets no record.</summary>
+        public bool Ranked = true;
     }
 
     /// <summary>One play-through, from deployment to the results screen.</summary>

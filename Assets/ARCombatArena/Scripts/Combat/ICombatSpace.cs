@@ -10,6 +10,8 @@ namespace ARCombatArena.Combat
         Camera Viewer { get; }
         /// <summary>False while there is no arena or its position cannot be trusted, such as during lost tracking.</summary>
         bool Ready { get; }
+        /// <summary>Size of the arena compared with one in an ordinary room.</summary>
+        float RadiusScale { get; }
         /// <summary>Whether a robot fits at a floor position without touching furniture or walls.</summary>
         bool IsClear(Vector3 spot);
     }

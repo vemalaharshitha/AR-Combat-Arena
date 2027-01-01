@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARCombatArena.Core::ARCombatArena.Core.GameModeDefinition
   id: 2
   displayName: Boss Battles
-  description: Take on a single heavy machine with several phases and exposed weak
-    points.
+  description: Fight the Warden in three phases and hit its core when it opens.
   isMultiplayer: 0
   isSelectable: 1
