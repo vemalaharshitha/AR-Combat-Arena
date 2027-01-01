@@ -2,7 +2,7 @@
 
 About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor and good light.
 
-**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) is the one already tested on the phone; it has Solo Survival only. The new version has all seven modes, the Foundry, a shop, a loadout and a new design. Show the new one only after playing it on your phone.
+**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) was checked in detail on the phone; it has Solo Survival only. The new version has all seven modes, the Foundry, a shop, a loadout and a new design. The new one was reported to work well on the phone. Play through the exact modes you plan to show once before the demo.
 
 ## The day before
 - [ ] Play Rapid Assault once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.
@@ -61,7 +61,7 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 
 **How do robots avoid furniture?** The game treats detected surfaces as obstacles. Furniture that was not scanned is not avoided, so scanning matters.
 
-**How was it tested?** 169 automated tests (78 in `demo-v1`), each run with three different random seeds, complete matches played by a simulated player, and two rounds of checks on a real Android phone.
+**How was it tested?** 169 automated tests (78 in `demo-v1`), each run with three different random seeds, complete matches played by a simulated player, and three rounds on a real Android phone: two with a checklist and a general one for the final version.
 
 **Does it work on iPhone?** An earlier iPhone version compiled with Apple's Xcode. The current one is exported for Xcode, but it has not been compiled, signed, installed or tested on an iPhone yet.
 
