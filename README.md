@@ -4,6 +4,8 @@ Enter Reality. Experience the Battle.
 
 ![Home page of AR Combat Arena: the PLAY button, the armoured operator and the menu](Docs/Evidence/Reality/Home.jpg)
 
+**[Download the Android APK](../../raw/main/Download/ARCombatArena.apk)** (79 MB, Android 7.1 or newer). Copy it to the phone, open it and allow the installation. Real-World AR needs a phone with ARCore; on other phones use Camera View. This version has not been tested on a phone yet.
+
 A mobile game with three experiences: **Real-World AR**, **Camera View** (the live camera without AR tracking) and **Foundry** (fully virtual 3D).
 Unity 6.3 LTS (`6000.3.26f1`), C#, URP, AR Foundation with ARCore and ARKit, landscape.
 
