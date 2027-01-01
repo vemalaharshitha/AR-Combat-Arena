@@ -13,7 +13,7 @@ Unity 6.3 LTS (`6000.3.26f1`), C#, URP, AR Foundation with ARCore and ARKit, lan
 
 Gameplay code is shared. Only camera permission and vibration differ by platform, in `CameraPermission.cs` and `Haptics.cs`; each platform's settings are in `ProjectConfigurator.cs`.
 
-Current state and test results: [Docs/DEVELOPMENT_LOG.md](Docs/DEVELOPMENT_LOG.md).
+Current state and test results: [Docs/REALITY_COMBAT_360.md](Docs/REALITY_COMBAT_360.md). History: [Docs/DEVELOPMENT_LOG.md](Docs/DEVELOPMENT_LOG.md).
 Getting it onto an iPhone: [Docs/IOS_DEPLOYMENT.md](Docs/IOS_DEPLOYMENT.md).
 Testing on a phone: [Docs/DEVICE_TEST_CHECKLIST.md](Docs/DEVICE_TEST_CHECKLIST.md).
 Showing it to someone: [Docs/DEMO_SCRIPT.md](Docs/DEMO_SCRIPT.md).

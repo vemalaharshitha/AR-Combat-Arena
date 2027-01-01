@@ -1,5 +1,7 @@
 # Final report, 2027-01-01
 
+**A newer version exists: [REALITY_COMBAT_360.md](REALITY_COMBAT_360.md).** This page describes the release before it.
+
 Code: commit `5fd6324`. Unity 6000.3.26f1 on Windows 11. All three builds come from this commit.
 
 | Item | Status |
@@ -16,9 +18,9 @@ Code: commit `5fd6324`. Unity 6000.3.26f1 on Windows 11. All three builds come f
 
 | Seed | Passed | Failed | Skipped | Report |
 | --- | --- | --- | --- | --- |
-| 0 | 169 | 0 | 0 | [Seed 0](TestReports/Seed_0.md) |
-| 1 | 169 | 0 | 0 | [Seed 1](TestReports/Seed_1.md) |
-| 2 | 169 | 0 | 0 | [Seed 2](TestReports/Seed_2.md) |
+| 0 | 169 | 0 | 0 | Seed 0, in the Git history |
+| 1 | 169 | 0 | 0 | Seed 1, in the Git history |
+| 2 | 169 | 0 | 0 | Seed 2, in the Git history |
 
 The simulated player has perfect aim, and extra health in the hardest fights. The tests prove that fights can be completed, not that their difficulty is right.
 

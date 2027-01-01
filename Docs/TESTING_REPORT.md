@@ -1,6 +1,10 @@
 # Testing report
 
-## Final version, 2027-01-01
+## Reality Combat 360, 2027-01-01
+
+235 of 235 tests passed on each of seeds 0, 1 and 2, and all three builds succeeded. One mission was played by hand in the final Windows build. **Not yet tested on a phone.** Details: [REALITY_COMBAT_360.md](REALITY_COMBAT_360.md).
+
+## Version before it, 2027-01-01
 
 169 of 169 tests passed on each of seeds 0, 1 and 2, then all three builds succeeded and the Windows build was played with mouse and keyboard. Results, pictures, past failures and known issues: [FINAL_REPORT.md](FINAL_REPORT.md). The user then reported that it works well on an Android phone; no separate checks or measurements were recorded. A later photo shows that Real-World AR did not start on an Android device.
 

@@ -163,3 +163,9 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - Results are now complete however a fight ends. Missions ended early earn nothing and say so; practice shows its real shots and time.
 - New tests: every core can be reached and scanned, exact boss damage, the last reactor wins, the hardest fights can be won, XP and credits on victory and defeat, no broken references in prefabs.
 - 169 tests passed on seeds 0, 1 and 2. Windows, Android and iOS were built from `5fd6324`, and the Windows build was played. See [FINAL_REPORT.md](FINAL_REPORT.md).
+
+## Camera View and Reality Combat 360 (2027-01-01)
+
+- Camera View for phones without AR, and a new mode with six missions against drones on every side.
+- Playing the first build showed that the boss could not beat a player who stood still: the shield recharged between its attacks. Corrected in `f81174a`, with a test for it.
+- 235 tests passed on seeds 0, 1 and 2. Windows, Android and iOS were built from `f81174a`. Not yet tested on a phone. See [REALITY_COMBAT_360.md](REALITY_COMBAT_360.md).
