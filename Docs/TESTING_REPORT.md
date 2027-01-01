@@ -21,7 +21,7 @@ A simulated player with perfect aim finished each fight below. The Warden, missi
 | Data Recovery | 5 of 5 cores, 27 s | 5 of 5 cores, 26 s |
 | Sabotage | 3 of 3 reactors, 31 s | 3 of 3 reactors, 26 s; lost correctly when time ran out |
 | 60-Second Drill | Accuracy 74 % | Accuracy 55 % (shots at robots behind pillars count as misses) |
-| Professor Demo | 27 s | 29 s |
+| Rapid Assault | 27 s | 29 s |
 
 **Not played to the end:** Warden Prime, and Full Survival in the Foundry. **Not tested:** the touch stick by hand, the Escape key, sound by ear, speed on a phone.
 
@@ -53,7 +53,7 @@ The player stands still, aims perfectly and never dodges, so real matches will t
 
 | Match | Result |
 | --- | --- |
-| Professor Demo | Won in 26 s of game time, 8 robots, score 4,350, never more than 3 at once |
+| Rapid Assault | Won in 26 s of game time, 8 robots, score 4,350, never more than 3 at once |
 | Full Survival | Won in 250 s of game time, 110 robots, never more than 5 at once |
 | Player who does nothing | Lost after 22 s, GAME OVER |
 | Demo on a stand-in AR phone | Played up to wave 3 around a table and a wall. No robot appeared in furniture or crossed the wall. Losing tracking stopped the fight, and it continued afterwards |

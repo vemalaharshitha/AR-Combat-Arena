@@ -69,6 +69,9 @@ namespace ARCombatArena.Combat
         private void Awake()
         {
             reloadButton.onClick.AddListener(director.Reload);
+            // A computer has the mouse and keys, and its ammunition plate says when the weapon reloads.
+            fireButton.gameObject.SetActive(Application.isMobilePlatform);
+            reloadButton.gameObject.SetActive(Application.isMobilePlatform);
             switchButton.onClick.AddListener(director.SwitchWeapon);
             backButton.onClick.AddListener(() => { if (GameRoot.Instance != null) GameRoot.Instance.Game.OpenModeSelect(); });
             director.Announced += OnAnnounced;

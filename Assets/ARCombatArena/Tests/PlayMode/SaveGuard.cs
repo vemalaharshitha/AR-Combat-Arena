@@ -40,7 +40,8 @@ namespace ARCombatArena.Tests
                 else if (File.Exists(pair.Key)) File.Delete(pair.Key);
             }
             foreach (var copy in copies) File.Delete(copy);
-            GameRoot.Instance.Save.Load(); // GameRoot saves again on exit, so it must hold the restored data.
+// The game saves once more when it closes, which would write the restored file again in today's format.
+            if (GameRoot.Instance != null) UnityEngine.Object.DestroyImmediate(GameRoot.Instance.gameObject);
         }
     }
 }

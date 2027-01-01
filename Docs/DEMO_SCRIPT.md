@@ -2,10 +2,10 @@
 
 About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor and good light.
 
-**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) is the one already tested on the phone; it has Solo Survival only. The new version also has Boss Battles, Solo Missions, Practice Arena and the Foundry. Show the new one only after playing it on your phone.
+**Two versions exist.** `demo-v1` (in `Builds\DemoSafe`) is the one already tested on the phone; it has Solo Survival only. The new version has all seven modes, the Foundry, a shop, a loadout and a new design. Show the new one only after playing it on your phone.
 
 ## The day before
-- [ ] Play Professor Demo once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.
+- [ ] Play Rapid Assault once in the demo room, or one with a similar floor. A plain or shiny floor is harder to detect.
 - [ ] Record the screen during one good match. This is your backup video.
 - [ ] Check that `Builds\Windows\ARCombatArena.exe` starts on the laptop and that the laptop sound is on.
 - [ ] Do not change the app after this test.
@@ -21,9 +21,9 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 | --- | --- | --- |
 | 0:00 | Show the main menu | "This is AR Combat Arena, a mobile game built in Unity. It turns the room we are standing in into a battle arena." |
 | 0:30 | Start Solo Survival in Real-World AR and scan the floor slowly | "The phone is finding the real floor with its camera and motion sensors. The grid shows what it has detected." |
-| 1:00 | Aim at a wall, then at the floor | "Orange means the game refuses this spot. Cyan means there is a flat floor and enough space." |
+| 1:00 | Aim at a wall, then at the floor | "Amber means the game refuses this spot. Teal means there is a flat floor and enough space." |
 | 1:20 | Tap **PLACE ARENA** and walk a few steps around the ring | "The arena is anchored to the room, so it stays in place when I move." |
-| 1:45 | Choose **Professor Demo** and fight | "I aim by pointing the phone and dodge by actually moving. Chasers attack up close, Shooters fire from a distance." |
+| 1:45 | Choose **Rapid Assault** and fight | "I aim by pointing the phone and dodge by actually moving. Chasers attack up close, Shooters fire from a distance." |
 | 2:45 | The Warden appears in wave 3 | "The last wave brings the boss, the Warden. It glows and sounds a warning before it attacks." |
 | 3:15 | Show the results screen | "The game shows my score, wave, robots destroyed and time." |
 | 3:30 | Offer the phone to mam | "Would you like to try? Hold FIRE, and please watch your step." |
@@ -40,6 +40,7 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 | Walk | W A S D |
 | Shoot | Left mouse button or Space |
 | Reload | R |
+| Switch weapon | Q, 1, 2 or the wheel (new version only) |
 | Pause | Esc (new version only) |
 
 ## If something goes wrong
@@ -49,7 +50,7 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 | Floor not found | Move the phone slowly from side to side. Turn on more light, or put a patterned mat or some newspaper on the floor |
 | TRACKING LOST | Point back at the arena and hold still. If needed, tap SCAN AGAIN |
 | The app closes or freezes | Open it again. Meanwhile say: "Let me restart it", and play the backup video if it happens twice |
-| No space or bad light | Use the laptop version with the simulated room, and say that it is simulated |
+| No space or bad light | Use the laptop version with the virtual training room, and say that it is not AR |
 | You lose the match | Fine. Show GAME OVER, the score, and start again |
 
 ## Questions mam may ask
@@ -64,11 +65,11 @@ About 5 minutes. You need the Android phone, a charger, 3 x 3 m of clear floor a
 
 **Does it work on iPhone?** The iPhone version compiles with Apple's Xcode, but it has not been signed, installed or tested on an iPhone yet.
 
-**What is not finished?** Multiplayer. There is also only one weapon so far, and no shop or unlocks. In `demo-v1` only Solo Survival is playable.
+**What is not finished?** Online multiplayer. Duel, Team Battle and Free-for-All are played against AI operators. In `demo-v1` only Solo Survival is playable.
 
 **Did you use AI or other help?** Answer honestly, and follow your college's rules. For example: "Yes. I used an AI coding assistant for the implementation. I set the goals, made the decisions and tested it on the phone." Say only what is true for you, and mention it yourself if your course requires that.
 
 ## Do not claim
 - That it works on iPhone.
-- That multiplayer is playable.
+- That you can play against other people. The opponents are AI.
 - An exact frame rate. It has not been measured.

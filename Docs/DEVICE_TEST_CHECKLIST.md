@@ -58,8 +58,8 @@ Record for every run: device, OS version, commit hash, date, room, lighting.
 
 ## 6. Whole matches
 
-- [ ] Professor Demo: played from placement to VICTORY. Time: ______
-- [ ] Professor Demo: lost on purpose. GAME OVER shows the right score and wave.
+- [ ] Rapid Assault: played from placement to VICTORY. Time: ______
+- [ ] Rapid Assault: lost on purpose. GAME OVER shows the right score and wave.
 - [ ] Full Survival: played to wave 10 and the boss. Time: ______
 - [ ] Never more than five robots at once.
 - [ ] Hearing, comfort and fatigue: is ten waves too long?
@@ -72,6 +72,12 @@ Record for every run: device, OS version, commit hash, date, room, lighting.
 - [ ] Practice Arena: robots never attack, and ending from the pause menu shows the accuracy.
 - [ ] Foundry: the left stick walks, dragging on the right looks around, and dragging from FIRE aims while shooting.
 - [ ] Foundry: smooth on this phone, without the camera being used.
+
+- [ ] Menu: every tab opens and closes, and no text is cut off or hidden by a camera cutout.
+- [ ] Settings: each graphics quality changes the picture; music, effects and ambience change separately.
+- [ ] Shop and loadout: buy a weapon, equip it, and switch to it in a fight by tapping the weapon plate.
+- [ ] Duel, Team Battle and Free-for-All: each played once. Opponents take cover and come back after being defeated.
+- [ ] Sound by ear: music, city and Foundry ambience, and the four weapons.
 
 ## 8. Performance
 
@@ -93,14 +99,14 @@ Reported by the user after playing on the phone. No measurements, screenshots or
 4. Robots stand on the floor and keep their distance.
 5. Shots go where the crosshair points.
 6. After covering the camera, tracking recovers and the fight continues.
-7. Professor Demo was played to the end and showed a score.
+7. Rapid Assault was played to the end and showed a score.
 
 ### Round 2, Android, 2026-12-31
 Reported by the user as passed, without further details.
 1. Switching to another app and back pauses the game.
 2. SCAN AGAIN appears and works after a long tracking loss.
 3. Standing still leads to GAME OVER with score and wave.
-4. Professor Demo runs three times in a row.
+4. Rapid Assault runs three times in a row.
 5. MOVE ARENA works.
 6. Aiming at a table: no details given.
 7. Robots avoid scanned furniture.

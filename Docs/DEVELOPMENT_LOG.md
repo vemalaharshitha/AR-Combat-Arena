@@ -102,7 +102,7 @@ None yet. See [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).
 - **Attack warning:** every robot pulses red, faster as the attack comes closer, with a warning sound.
 - **Spawning:** on the arena floor, at least 1.5 m from the player, apart from other robots and clear of detected walls and furniture. If no spot is safe, the robot waits. Robots walk around detected obstacles.
 - **Combat:** hold to fire where the phone points, ray hits blocked by detected surfaces, magazine and reserve with reload and resupply, health with a recharging shield, tracers, sparks, bursts, 12 sounds, and vibration on iOS and Android.
-- **Survival:** Professor Demo (3 waves) and Full Survival (10 waves), both with the Warden in the last wave. Never more than five robots at once. The fight is won only when every robot of the last wave is destroyed. All numbers are in `Data/Combat/*.asset`.
+- **Survival:** Rapid Assault (3 waves) and Full Survival (10 waves), both with the Warden in the last wave. Never more than five robots at once. The fight is won only when every robot of the last wave is destroyed. All numbers are in `Data/Combat/*.asset`.
 - **Screens:** choice of variant, combat HUD, arrows towards robots out of view, damage direction, boss health bar, VICTORY and GAME OVER with score, wave, robots destroyed and time. The best score is saved.
 - **Without AR:** the same fight in a simulated room, with mouse and keyboard or a dragged finger.
 - Lost tracking, pausing and leaving the app stop the fight.
@@ -143,7 +143,7 @@ None yet. Installing on an iPhone needs a Mac or a cloud Mac with Xcode 26, and 
 - **Not done:** signing, installing and playing on the iPhone.
 
 ## 2026-12-31: first run on a real phone (Android)
-- The user installed the APK on an Android phone and reported that the live camera, floor detection, placement, robots, shooting, tracking recovery and a whole Professor Demo match work. Details: [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).
+- The user installed the APK on an Android phone and reported that the live camera, floor detection, placement, robots, shooting, tracking recovery and a whole Rapid Assault match work. Details: [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).
 - This is the user's report. Phone model, Android version, drift and frame rate are not recorded yet.
 - **Not done:** any test on the iPhone.
 - Round 2 on the same Android phone was reported as passed, without details. A demo script was added: [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
