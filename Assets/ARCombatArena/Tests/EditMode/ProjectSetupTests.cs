@@ -12,6 +12,7 @@ using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
 
 namespace ARCombatArena.Tests
 {
@@ -64,6 +65,39 @@ namespace ARCombatArena.Tests
                     if (property.propertyType == SerializedPropertyType.ObjectReference)
                         Assert.IsNotNull(property.objectReferenceValue, $"{id}: {behaviour.name}.{property.propertyPath}");
             }
+        }
+
+        [Test] public void Prefabs_HaveNoMissingScriptsOrReferences()
+        {
+            // Only the boss has a core to shoot at, and a data core is walked into, so it is not solid.
+            var empty = new[] { "Chaser.Enemy.core", "Shooter.Enemy.core", "Rival.Enemy.core", "ObjectiveCore.Objective.solid" };
+            var found = new System.Collections.Generic.List<string>();
+            int prefabs = 0;
+            void Check(Object target, string name)
+            {
+                if (target.GetType().Namespace?.StartsWith("ARCombatArena") != true) return;
+                var property = new SerializedObject(target).GetIterator();
+                while (property.NextVisible(true))
+                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == null)
+                        found.Add($"{name}.{target.GetType().Name}.{property.propertyPath}");
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/ARCombatArena" }))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                prefabs++;
+                foreach (var behaviour in prefab.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    Assert.IsTrue(behaviour != null, "Missing script in " + prefab.name);
+                    Check(behaviour, prefab.name);
+                }
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets/ARCombatArena" }))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(AssetDatabase.GUIDToAssetPath(guid));
+                if (asset != null) Check(asset, asset.name);
+            }
+            Assert.Greater(prefabs, 5);
+            CollectionAssert.AreEquivalent(empty, found);
         }
 
         [Test] public void Rendering_UsesUrpAtEveryQualityLevel()
