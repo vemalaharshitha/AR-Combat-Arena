@@ -216,6 +216,122 @@ namespace ARCombatArena.Tests
             Assert.Greater(tried, 3);
         }
 
+        // Thirty cores one after the other, wherever the game puts them: each must be findable, reachable and really scannable.
+        [UnityTest] public IEnumerator EveryCore_CanBeSeen_Reached_AndScanned([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.SoloMissions, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Data Recovery"));
+            config.player.health = 1000000f;
+            config.goalCount = 30;
+            config.goalSeconds = 0f;
+            Assert.IsTrue(director.Begin(config));
+            var eye = director.Space.Viewer.transform;
+            for (int done = 0; done < config.goalCount; done++)
+            {
+                for (int i = 0; i < 600 && director.Objectives.Count == 0; i++) director.Step(Tick);
+                Assert.AreEqual(1, director.Objectives.Count, "A core appears");
+                var core = director.Objectives[0];
+                string where = $"Core {done + 1} at {core.transform.position - director.Space.Arena.position}";
+                Assert.AreEqual(director.Space.Arena.position.y, core.transform.position.y, 0.01f, where + " stands on the floor");
+                Assert.LessOrEqual(SafeSpawn.FlatDistance(core.transform.position, director.Space.Arena.position), director.Radius + 0.01f, where + " is inside the arena");
+                Assert.IsTrue(core.GetComponentsInChildren<Renderer>().Any(r => r.enabled && r.gameObject.activeInHierarchy), where + " is drawn");
+                Assert.IsTrue(walker.Plan(spot => SafeSpawn.FlatDistance(spot, core.transform.position) < Objective.TouchDistance), where + " can be reached on foot");
+                Assert.IsTrue(walker.Plan(spot => walker.Sees(spot, core)), where + " can be seen from somewhere");
+                for (int i = 0; i < 1500 && director.GoalsDone == done; i++)
+                {
+                    walker.Step();
+                    eye.rotation = Quaternion.LookRotation(core.Centre - eye.position);
+                    director.Step(Tick);
+                    if (i % 60 == 0) yield return null;
+                }
+                Assert.AreEqual(done + 1, director.GoalsDone, where + " is recovered by looking at it");
+            }
+            Assert.AreEqual(FightState.Won, director.State);
+        }
+
+        // Measures the health that real shots take away, in every phase.
+        [UnityTest] public IEnumerator RealShots_HurtTheBoss_AndItsOpenCoreSixTimesAsMuch([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.BossBattles, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "The Warden"));
+            config.player.health = 1000000f;
+            Assert.IsTrue(director.Begin(config));
+            var eye = director.Space.Viewer.transform;
+            int armourShots = 0;
+            var corePhases = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; director.State == FightState.Fighting; i++)
+            {
+                var boss = director.Enemies.FirstOrDefault(e => e.Alive && e.Kind == EnemyKind.Boss);
+                Aim(false);
+                if (boss != null)
+                {
+                    eye.rotation = Quaternion.LookRotation((boss.CoreOpen ? boss.Core : boss.Chest) - eye.position);
+                    // A few shots at its armour, then only at the open core.
+                    director.Triggered = boss.CoreOpen || armourShots < 3;
+                }
+                Physics.SyncTransforms();
+                bool onBoss = Physics.Raycast(eye.position, eye.forward, out var hit, 30f) && boss != null && hit.collider.GetComponentInParent<Enemy>() == boss;
+                float before = boss != null ? boss.Vitals.Health : 0f, share = onBoss ? boss.DamageShare(hit.collider) : 0f;
+                int hits = director.Hits, phase = director.BossPhase;
+                director.Step(Tick);
+                if (onBoss && director.Hits > hits)
+                {
+                    Assert.IsTrue(Mathf.Approximately(share, 0.5f) || Mathf.Approximately(share, 3f), "Armour halves a shot and the open core triples it");
+                    Assert.AreEqual(Mathf.Max(0f, before - director.WeaponStats.damage * share), boss.Vitals.Health, 0.01f, "The boss loses exactly this much health");
+                    Assert.Less(boss.Vitals.Health, before, "Every hit hurts");
+                    if (share > 1f) corePhases.Add(phase); else armourShots++;
+                }
+                Assert.Less(director.Clock, 600, "The boss can be beaten through its core");
+                if (i % 60 == 0) yield return null;
+            }
+            Assert.AreEqual(FightState.Won, director.State);
+            Assert.GreaterOrEqual(armourShots, 3);
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, corePhases, "The core opens, and can be hurt, in every phase");
+        }
+
+        [UnityTest] public IEnumerator Sabotage_WinsWithTheLastReactor_AndNotBefore([Values] CombatExperience place)
+        {
+            yield return Open(GameModeId.SoloMissions, place);
+            var config = Object.Instantiate(director.Variants.Single(v => v.displayName == "Sabotage"));
+            config.player.health = 1000000f;
+            Assert.IsTrue(director.Begin(config));
+            float taken = 0f;
+            int done = 0;
+            for (int i = 0; director.State == FightState.Fighting; i++)
+            {
+                Aim(director.Objectives.Count > 0);
+                var standing = director.Objectives.ToArray();
+                float before = standing.Sum(o => o.Vitals.Health);
+                director.Step(Tick);
+                float lost = before - standing.Sum(o => o.Vitals.Health);
+                Assert.LessOrEqual(lost, director.WeaponStats.damage + 0.01f, "One shot, one hit");
+                taken += lost;
+                if (director.GoalsDone > done)
+                {
+                    done++;
+                    Assert.AreEqual(done, director.GoalsDone, "Reactors fall one at a time");
+                    Assert.AreEqual(1, standing.Count(o => !o.Vitals.Alive));
+                }
+                Assert.AreEqual(done == config.goalCount ? FightState.Won : FightState.Fighting, director.State, $"{done} of {config.goalCount} reactors down");
+                if (i % 60 != 0) continue;
+                director.Triggered = false; // The game plays one frame of its own here; a shot in it would not be counted.
+                yield return null;
+            }
+            Assert.AreEqual(config.goalCount, done);
+            Assert.AreEqual(config.goalCount * 250f, taken, 0.1f, "All their health was shot away");
+            yield return Results(SessionOutcome.Completed, "Reactors destroyed");
+        }
+
+        [UnityTest] public IEnumerator SwitchingWeapons_SoundsLikeASwitch_NotAReload()
+        {
+            yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);
+            Assert.IsTrue(director.Begin(director.Variants.Single(v => v.displayName == "Full Survival")));
+            director.SwitchWeapon();
+            Assert.AreEqual(1, director.Slot);
+            Assert.AreEqual(1, director.Audio.Played[CombatSound.WeaponSwitch]);
+            Assert.IsFalse(director.Audio.Played.TryGetValue(CombatSound.Reload, out int reloads) && reloads > 0, "Nothing was reloaded");
+        }
+
         [UnityTest] public IEnumerator SurvivalWarden_HasNoArmour()
         {
             yield return Open(GameModeId.SoloSurvival, CombatExperience.Foundry);

@@ -62,7 +62,10 @@ namespace ARCombatArena.UI
             labels[0].text = report.ProgressLabel;
             values[0].text = report.Progress;
             values[1].text = report.Kills.ToString();
-            values[2].text = report.Shots > 0 ? $"{100f * report.Hits / report.Shots:0}%" : "-";
+            // In practice the accuracy is the first line already.
+            bool known = report.ProgressLabel == labels[2].text;
+            if (known) labels[2].text = "Shots fired";
+            values[2].text = known ? report.Shots.ToString() : report.Shots > 0 ? $"{100f * report.Hits / report.Shots:0}%" : "-";
             xpEarned.text = "+" + report.XpEarned.ToString("N0");
             creditsEarned.text = "+" + report.CreditsEarned.ToString("N0");
             var lines = new System.Collections.Generic.List<string>();

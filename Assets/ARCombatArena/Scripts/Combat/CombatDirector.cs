@@ -196,7 +196,6 @@ namespace ARCombatArena.Combat
             readyAt = Clock + SwitchSeconds;
             sounds.Play(CombatSound.WeaponSwitch);
             switched = true;
-            sounds.Play(CombatSound.Reload);
         }
 
         private void TakeWeapons()
